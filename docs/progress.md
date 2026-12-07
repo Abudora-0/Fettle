@@ -34,10 +34,10 @@ Compared side by side in a 1280 wide viewport.
 
 ## M2 battery (done)
 
-- `fettle-helper.exe --serve --client-sid <SID>`: named pipe `\.\pipeettle-helper-v1-<SID>`, DACL for that user only, remote clients rejected, first instance only, JSON lines with a version, 16 KiB line cap, whitelist of commands, exits after 60 s idle. Tested by hand: ping answers, unknown commands and extra fields are rejected, a second server and a malformed SID refuse to start.
+- `fettle-helper.exe --serve --client-sid <SID>`: named pipe `\\.\pipe\fettle-helper-v1-<SID>`, DACL for that user only, remote clients rejected, first instance only, JSON lines with a version, 16 KiB line cap, whitelist of commands, exits after 60 s idle. Tested by hand: ping answers, unknown commands and extra fields are rejected, a second server and a malformed SID refuse to start.
 - The app starts the helper through UAC only when the user asks to read or apply the charge limit, and checks that the pipe belongs to the `fettle-helper.exe` next to it before sending anything.
 - Dell charge limit: reads mode, start and stop with their live bounds; writes in a safe order and reads back. Elevated probe results in `docs/dell-spike.md`.
-- Daily capacity history in `%APPDATA%ettle\history.json`, 24 months, monthly chart, wear per month after 30 days, and a pill when firmware rewrote the design capacity.
+- Daily capacity history in `%APPDATA%\fettle\history.json`, 24 months, monthly chart, wear per month after 30 days, and a pill when firmware rewrote the design capacity.
 - Charge alerts: upper while charging, lower on battery, optional full; one toast per crossing with 2 point hysteresis; Snooze 10 min from the toast; pause for 1 hour from the tray (the menu item turns into "Resume alerts").
 - Toasts through WinRT with fettle's own AppUserModelID, replacing tauri-plugin-notification.
 - Battery screen: real history chart, draggable alert range (also keyboard), charge limit card with Off and Stop at N%, steppers for stop and start, Apply.
