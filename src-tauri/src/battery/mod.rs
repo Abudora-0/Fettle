@@ -1,3 +1,4 @@
+pub mod alerts;
 pub mod history;
 pub mod ioctl;
 pub mod limit;
