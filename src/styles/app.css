@@ -448,6 +448,69 @@ input:focus-visible {
 .check:hover:not(:checked) {
   background: var(--mist);
 }
+.check:indeterminate {
+  background: var(--ink);
+}
+.check:indeterminate::before {
+  opacity: 1;
+  width: 10px;
+  height: 0;
+  border-left: 0;
+  transform: none;
+}
+.check:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.check:disabled:hover {
+  background: var(--white);
+}
+
+/* Text field and inline link button, themed */
+
+.field {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 14px;
+  border: 2px solid var(--ink);
+  border-radius: var(--r-pill);
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+.field::placeholder {
+  color: var(--ink);
+  opacity: 0.45;
+}
+.field-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.link-btn {
+  border: 0;
+  padding: 2px 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.link-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.more-btn {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 8px 0 8px 36px;
+}
 
 /* Meters */
 
