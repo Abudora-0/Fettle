@@ -7,7 +7,7 @@ use std::time::SystemTime;
 
 use rayon::prelude::*;
 
-use super::safety::{Guard, Shape};
+use super::safety::{is_reparse, Guard, Shape};
 use super::walk;
 use super::{age_days, Found, Group, Item, Plan};
 use crate::config::CustomRule;
@@ -58,7 +58,8 @@ pub fn old_files(
     let (files, dirs) = walk::list(dir);
     let mut out: Vec<_> = files
         .into_iter()
-        .filter(|(p, _)| matches(globs, p))
+        // Cloud placeholders take no local space, and the delete check refuses them anyway.
+        .filter(|(p, m)| !is_reparse(m) && matches(globs, p))
         .filter_map(|(p, m)| {
             let age = age_days(m.modified().ok(), now)?;
             (age >= days).then_some((p, m.len(), Some(age)))

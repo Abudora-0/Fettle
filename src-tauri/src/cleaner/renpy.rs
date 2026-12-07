@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 use std::time::SystemTime;
 
-use super::safety::{Guard, Shape};
+use super::safety::{is_reparse, Guard, Shape};
 use super::walk;
 use super::{age_days, Found, Group, Item, Plan};
 
@@ -40,7 +40,7 @@ pub fn scan(dir: Option<&Path>, old_days: u32, guard: &Guard, cancel: &AtomicBoo
         let (files, _) = walk::list(&game);
         let mut saves: Vec<(PathBuf, u64, Option<SystemTime>)> = files
             .into_iter()
-            .filter(|(p, _)| is_save(p))
+            .filter(|(p, m)| is_save(p) && !is_reparse(m))
             .map(|(p, m)| (p, m.len(), m.modified().ok()))
             .collect();
         // Newest first; it always stays.

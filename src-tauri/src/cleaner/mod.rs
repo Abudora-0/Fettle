@@ -457,6 +457,22 @@ mod tests {
         let _ = std::fs::remove_dir_all(root);
     }
 
+    /// Read only scan of this machine with the saved config, plus D:\Code as a project root.
+    /// Run by hand: cargo test -p fettle real_scan -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn real_scan() {
+        let mut cfg = config::load().cleaner;
+        if let Some(extra) = std::env::var_os("FETTLE_SCAN_ROOT") {
+            cfg.project_roots.push(PathBuf::from(extra));
+        }
+        let r = Cleaner::default().scan(&cfg, |_| {}).unwrap();
+        println!("took {} ms, found {} bytes", r.took_ms, r.found_bytes);
+        for g in &r.groups {
+            println!("{}: {} bytes, {} items, {} | {:?}", g.title, g.bytes, g.items.len(), g.detail, g.errors);
+        }
+    }
+
     #[test]
     fn drive_letter() {
         assert_eq!(drive_of(Path::new(r"c:\dev\x")).as_deref(), Some("C:"));
