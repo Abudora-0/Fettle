@@ -1,15 +1,19 @@
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, Wry};
 
 use crate::{window, AppState};
 
 pub const TRAY_ID: &str = "fettle";
+const PAUSE: &str = "Pause alerts for 1 hour";
+const RESUME: &str = "Resume alerts";
+
+struct PauseItem(MenuItem<Wry>);
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "Open fettle", true, None::<&str>)?;
-    let pause = MenuItem::with_id(app, "pause", "Pause alerts for 1 hour", true, None::<&str>)?;
+    let pause = MenuItem::with_id(app, "pause", PAUSE, true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &pause, &PredefinedMenuItem::separator(app)?, &quit])?;
 
@@ -23,7 +27,13 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
                 let _ = window::open_main(app, None);
             }
             "pause" => {
-                app.state::<AppState>().pause_alerts_for(std::time::Duration::from_secs(3600));
+                let state = app.state::<AppState>();
+                if state.alerts_paused() {
+                    state.resume_alerts();
+                } else {
+                    state.pause_alerts_for(std::time::Duration::from_secs(3600));
+                }
+                sync_pause_label(app);
             }
             "quit" => app.exit(0),
             _ => {}
@@ -41,5 +51,16 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
             _ => {}
         })
         .build(app)?;
+    app.manage(PauseItem(pause));
     Ok(())
+}
+
+/// The pause ends on its own after an hour, so the label is refreshed from the monitor too.
+pub fn sync_pause_label(app: &AppHandle) {
+    if let Some(item) = app.try_state::<PauseItem>() {
+        let text = if app.state::<AppState>().alerts_paused() { RESUME } else { PAUSE };
+        if item.0.text().ok().as_deref() != Some(text) {
+            let _ = item.0.set_text(text);
+        }
+    }
 }

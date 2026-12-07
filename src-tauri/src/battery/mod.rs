@@ -2,6 +2,7 @@ pub mod alerts;
 pub mod history;
 pub mod ioctl;
 pub mod limit;
+pub mod monitor;
 pub mod wmi;
 
 use serde::Serialize;

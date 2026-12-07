@@ -3,6 +3,7 @@ pub mod config;
 pub mod drives;
 pub mod helper;
 pub mod memory;
+pub mod notify;
 pub mod tray;
 pub mod window;
 
@@ -111,12 +112,13 @@ fn alerts_paused(state: State<AppState>) -> bool {
 }
 
 #[tauri::command]
-fn set_alerts_paused(state: State<AppState>, paused: bool) {
+fn set_alerts_paused(app: AppHandle, state: State<AppState>, paused: bool) {
     if paused {
         state.pause_alerts_for(Duration::from_secs(3600));
     } else {
         state.resume_alerts();
     }
+    tray::sync_pause_label(&app);
 }
 
 #[tauri::command]
@@ -148,7 +150,6 @@ pub fn run() {
             let _ = window::open_main(app, None);
         }))
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--tray"])))
-        .plugin(tauri_plugin_notification::init())
         .manage(AppState::new(cfg))
         .invoke_handler(tauri::generate_handler![
             battery_snapshot,
@@ -166,6 +167,8 @@ pub fn run() {
         ])
         .setup(|app| {
             tray::create(app.handle())?;
+            let _ = notify::register();
+            battery::monitor::start(app.handle());
             // Started by hand: show the window. Started by autostart: stay in the tray.
             if !std::env::args().any(|a| a == "--tray") {
                 window::open_main(app.handle(), None)?;

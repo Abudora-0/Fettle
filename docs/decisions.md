@@ -19,3 +19,13 @@ Small calls made while building, so they are not asked twice.
 - **typescript 6.0** instead of 7: typescript-eslint supports up to 6.0.
 - **Dev port.** Tauri dev uses 1420. The browser preview config uses 1421 because another local process holds 1420 on the dev machine.
 - **Notifications screen.** The design's notification cards are Windows toasts. Toasts are drawn by Windows, so only title, body and action buttons can match; colors and the top stripe cannot.
+
+## 2026-12-07, M2
+
+- **Own WinRT toasts instead of tauri-plugin-notification.** The plugin cannot route action button clicks back for a portable exe, and the design needs "Snooze 10 min". fettle registers its AppUserModelID under `HKCU\Software\Classes\AppUserModelId\app.fettle.desktop` (display name and icon) at each start and shows toasts with the `windows` crate. One plugin less in the binary.
+- **Alerts read only GetSystemPowerStatus.** The background monitor wakes on Windows power events (AC change, percent change) and every 30 s, and never touches WMI. The daily history sample comes from the battery IOCTL, which is cheap too. This keeps the tray agent's idle memory flat.
+- **Upper and full alerts need the charger.** "Battery is at 80%" means "unplug now", so it only fires while plugged in. The low alert only fires on battery.
+- **Pause swallows crossings.** A threshold crossed while alerts are paused does not toast later when the pause ends.
+- **Charge limit reads on request.** Reading the Dell setting needs admin, so the Battery screen reads it only when the user opens the charge limit card's "Read from BIOS". No UAC prompt at startup.
+- **Dell write rules from the live BIOS.** Bounds come from the BIOS itself (50 to 100 on this laptop) plus Dell's documented 5 point gap. Start and stop are written in the order that never breaks the gap, then the mode, then everything is read back.
+- **Helper pipe.** One pipe per user (`\.\pipe\fettle-helper-v1-<SID>`), DACL for that SID only, remote clients rejected, first instance only. The app checks that the pipe's server process is the `fettle-helper.exe` next to it before sending anything, and connects with identification-only impersonation.

@@ -4,7 +4,6 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
-use super::BatterySnapshot;
 use crate::config;
 
 const KEEP_DAYS: i64 = 731;
@@ -187,13 +186,13 @@ pub fn save(h: &History) -> std::io::Result<()> {
     std::fs::rename(tmp, path())
 }
 
-/// Records today's sample from a snapshot if there is none yet. Cheap to call often.
-pub fn record_today(snap: &BatterySnapshot) -> std::io::Result<()> {
-    let (Some(full), Some(design)) = (snap.full_charge_mwh, snap.designed_mwh) else {
+/// Records today's sample if there is none yet.
+pub fn record_today(full_mwh: Option<u32>, design_mwh: Option<u32>, cycles: Option<u32>) -> std::io::Result<()> {
+    let (Some(full), Some(design)) = (full_mwh, design_mwh) else {
         return Ok(());
     };
     let mut h = load();
-    if h.record(Date::today(), full, design, snap.cycle_count) {
+    if h.record(Date::today(), full, design, cycles) {
         save(&h)?;
     }
     Ok(())
