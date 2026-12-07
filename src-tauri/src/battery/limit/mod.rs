@@ -2,7 +2,7 @@
 
 pub mod dell;
 
-use fettle_proto::ChargeLimit;
+use fettle_proto::{ChargeLimit, ChargeLimitInfo, HelperError};
 use serde::{Deserialize, Serialize};
 use wmi::WMIConnection;
 
@@ -17,8 +17,8 @@ pub enum Support {
 
 pub trait ChargeLimitProvider {
     fn detect(&self) -> Support;
-    fn get(&self) -> Result<ChargeLimit, String>;
-    fn set(&self, limit: ChargeLimit) -> Result<(), String>;
+    fn get(&self) -> Result<ChargeLimitInfo, HelperError>;
+    fn set(&self, limit: ChargeLimit) -> Result<ChargeLimitInfo, HelperError>;
 }
 
 #[derive(Debug, Clone, Serialize, Default)]
@@ -52,6 +52,18 @@ pub fn provider_for(machine: &Machine) -> Option<Box<dyn ChargeLimitProvider + S
         return Some(Box::new(dell::DellProvider));
     }
     None
+}
+
+fn current_provider() -> Result<Box<dyn ChargeLimitProvider + Send>, HelperError> {
+    provider_for(&machine()).ok_or_else(|| HelperError::NotSupported { reason: "No charge limit provider for this machine".into() })
+}
+
+pub fn get() -> Result<ChargeLimitInfo, HelperError> {
+    current_provider()?.get()
+}
+
+pub fn set(limit: ChargeLimit) -> Result<ChargeLimitInfo, HelperError> {
+    current_provider()?.set(limit)
 }
 
 pub fn detect() -> Support {

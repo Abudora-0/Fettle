@@ -1,6 +1,7 @@
 pub mod battery;
 pub mod config;
 pub mod drives;
+pub mod helper;
 pub mod memory;
 pub mod tray;
 pub mod window;
@@ -76,6 +77,17 @@ async fn system_info() -> Result<SystemInfo, String> {
     .await
 }
 
+/// Reading the firmware setting starts the elevated helper, so the UI calls this only on request.
+#[tauri::command]
+async fn charge_limit_get() -> Result<fettle_proto::ChargeLimitInfo, String> {
+    blocking(battery::limit::get).await?.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn charge_limit_set(limit: fettle_proto::ChargeLimit) -> Result<fettle_proto::ChargeLimitInfo, String> {
+    blocking(move || battery::limit::set(limit)).await?.map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn get_config(state: State<AppState>) -> Config {
     state.config.lock().unwrap().clone()
@@ -137,6 +149,8 @@ pub fn run() {
             battery_snapshot,
             drives_report,
             system_info,
+            charge_limit_get,
+            charge_limit_set,
             get_config,
             set_config,
             alerts_paused,
