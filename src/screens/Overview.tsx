@@ -1,15 +1,15 @@
 import type { Tab } from "../lib/types";
 import { size } from "../lib/format";
-import { useData } from "../state";
-import { cleaner } from "../data/mock";
+import { readyBytes, useData } from "../state";
 import { Card, ChargeMeter, DriveStatusMark, Eyebrow, GoLink, Pill } from "../components/ui";
 import { Shield } from "../components/icons";
 import { SpaceStrip } from "./Space";
 
 export function Overview({ go }: { go: (t: Tab) => void }) {
-  const { battery, drives, report, system, config } = useData();
+  const { battery, drives, report, system, config, cleaner } = useData();
   const upper = config.alerts.upper;
-  const ready = cleaner.groups.filter((g) => g.checked).reduce((s, g) => s + g.bytes, 0);
+  const ready = readyBytes(cleaner.report);
+  const byGroup = cleaner.report?.groups.filter((g) => g.checked && g.bytes > 0) ?? [];
   const warnings = drives?.filter((d) => d.status === "warning" || d.status === "failing").length ?? 0;
   const sys = report?.volumes.find((v) => v.letter === "C") ?? report?.volumes[0];
   const mb = system ? Math.max(1, Math.round(system.memoryBytes / 1024 ** 2)) : null;
@@ -57,11 +57,15 @@ export function Overview({ go }: { go: (t: Tab) => void }) {
             <GoLink small label="Open cleaner" color="var(--butter)" onClick={() => go("cleaner")} />
           </div>
           <div className="big mid">
-            {size(ready)}
-            <span className="tail">ready to clean</span>
+            {ready != null ? size(ready) : "--"}
+            <span className="tail">{ready != null ? "ready to clean" : "not scanned yet"}</span>
           </div>
           <div className="m" style={{ fontSize: 11.5, lineHeight: 1.8 }}>
-            node_modules 2.4 / Ren'Py 0.5 / Screenshots 0.3
+            {byGroup.length > 0
+              ? byGroup.map((g) => `${g.title} ${(g.bytes / 1024 ** 3).toFixed(1)}`).join(" / ")
+              : ready != null
+                ? "Nothing waiting. Nice."
+                : "Open the cleaner to look around. Nothing is deleted without you."}
           </div>
         </Card>
 

@@ -111,7 +111,7 @@ export function ChargeLimitCard({ support, vendor }: { support: ChargeLimitSuppo
               <div className="limit-row">
                 <span>Stop charging at</span>
                 <Stepper
-                  className="on-butter"
+                  className="raised"
                   label="Stop charging at"
                   value={`${custom.stop}%`}
                   onStep={stepStop}
@@ -124,7 +124,7 @@ export function ChargeLimitCard({ support, vendor }: { support: ChargeLimitSuppo
               <div className="limit-row">
                 <span>Start again below</span>
                 <Stepper
-                  className="on-butter"
+                  className="raised"
                   label="Start charging again below"
                   value={`${custom.start}%`}
                   onStep={stepStart}

@@ -78,10 +78,62 @@ export interface ChargeLimitInfo {
   minGap: number;
 }
 
+export interface CleanItem {
+  id: string;
+  path: string;
+  bytes: number;
+  count: number;
+  ageDays: number | null;
+  /** Why the item stays. Kept items cannot be selected. */
+  kept: string | null;
+}
+
+export interface CleanGroup {
+  id: string;
+  title: string;
+  detail: string;
+  bytes: number;
+  checked: boolean;
+  showItems: boolean;
+  items: CleanItem[];
+  errors: string[];
+}
+
+export interface ScanReport {
+  groups: CleanGroup[];
+  foundBytes: number;
+  tookMs: number;
+  /** Unix seconds. */
+  finishedAt: number;
+  cancelled: boolean;
+}
+
+export interface CleanResult {
+  cleanedBytes: number;
+  cleanedCount: number;
+  recycled: boolean;
+  failures: { path: string; reason: string }[];
+  canUndo: boolean;
+  freeBytes: number | null;
+  drive: string | null;
+  report: ScanReport;
+}
+
+export interface UndoResult {
+  restored: number;
+  missing: number;
+}
+
 export interface SystemInfo {
   machine: { manufacturer: string; model: string };
   chargeLimit: ChargeLimitSupport;
   memoryBytes: number;
+}
+
+export interface CustomRuleConfig {
+  path: string;
+  older_than_days: number;
+  globs: string[];
 }
 
 export interface Config {
@@ -102,7 +154,7 @@ export interface Config {
     active_project_days: number;
     ask_per_project: boolean;
     project_roots: string[];
-    custom_rules: { path: string; older_than_days: number; globs: string[] }[];
+    custom_rules: CustomRuleConfig[];
   };
   drive_warnings: boolean;
   weekly_cleanup_reminder: boolean;

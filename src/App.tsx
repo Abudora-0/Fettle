@@ -4,8 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import { inTauri } from "./lib/api";
 import type { Tab } from "./lib/types";
 import { size } from "./lib/format";
-import { useData } from "./state";
-import { cleaner } from "./data/mock";
+import { readyBytes, useData } from "./state";
 import { Close, Gear, Logo, Maximize, Minimize } from "./components/icons";
 import { Overview } from "./screens/Overview";
 import { Battery } from "./screens/Battery";
@@ -78,12 +77,13 @@ export function App() {
 }
 
 function useTabMetrics(): Partial<Record<Tab, string>> {
-  const { battery, drives, report } = useData();
+  const { battery, drives, report, cleaner } = useData();
+  const ready = readyBytes(cleaner.report);
   const warnings = drives?.filter((d) => d.status === "warning" || d.status === "failing").length ?? 0;
   const system = report?.volumes.find((v) => v.letter === "C") ?? report?.volumes[0];
   return {
     battery: battery?.healthPct != null ? `${Math.round(battery.healthPct)}%` : undefined,
-    cleaner: size(cleaner.groups.filter((g) => g.checked).reduce((s, g) => s + g.bytes, 0)),
+    cleaner: cleaner.phase ? "scanning" : ready != null ? size(ready) : undefined,
     drives: drives ? (warnings ? `${warnings} warning${warnings > 1 ? "s" : ""}` : "all healthy") : undefined,
     space: system ? `${size(system.freeBytes)} free` : undefined,
   };

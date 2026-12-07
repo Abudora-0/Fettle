@@ -1,7 +1,18 @@
 // Mock data matching the design reference. Used in the browser preview and for
 // modules whose backend is not built yet (cleaner, space map, SMART table).
 
-import type { BatteryHistory, BatterySnapshot, ChargeLimitInfo, Config, DrivesReport, SystemInfo } from "../lib/types";
+import type {
+  BatteryHistory,
+  BatterySnapshot,
+  ChargeLimitInfo,
+  CleanGroup,
+  CleanItem,
+  CleanResult,
+  Config,
+  DrivesReport,
+  ScanReport,
+  SystemInfo,
+} from "../lib/types";
 
 const GiB = 1024 ** 3;
 
@@ -120,67 +131,108 @@ export const smartByDisk: Record<number, { rows: SmartRow[]; reallocated: number
   },
 };
 
-export interface CleanItem {
-  path: string;
-  ageDays: number;
-  bytes: number;
-  active?: boolean;
+const MB = 1024 ** 2;
+
+function item(id: string, path: string, ageDays: number, bytes: number, kept: string | null = null, count = 1): CleanItem {
+  return { id, path, ageDays, bytes, kept, count };
 }
 
-export interface CleanGroup {
-  id: string;
-  title: string;
-  detail: string;
-  bytes: number;
-  checked: boolean;
-  items: CleanItem[];
-  more?: number;
+const mockGroups: CleanGroup[] = [
+  {
+    id: "node_modules",
+    title: "node_modules",
+    detail: "14 folders untouched for 30+ days · 1 active kept",
+    bytes: 2.4 * GiB,
+    checked: true,
+    showItems: true,
+    errors: [],
+    items: [
+      item("node_modules:0", "C:\\dev\\portfolio-site\\node_modules", 94, 612 * MB),
+      item("node_modules:1", "C:\\dev\\forum-client\\node_modules", 71, 488 * MB),
+      item("node_modules:2", "C:\\dev\\chatbot-ui\\node_modules", 52, 430 * MB),
+      ...Array.from({ length: 11 }, (_, i) =>
+        item(`node_modules:${i + 3}`, `C:\\dev\\experiment-${i + 1}\\node_modules`, 40 + i * 9, Math.round((2.4 * GiB - 1530 * MB) / 11)),
+      ),
+      item("node_modules:14", "C:\\dev\\notes-app\\node_modules", 3, 390 * MB, "Active, kept"),
+    ],
+  },
+  {
+    id: "renpy",
+    title: "Ren'Py saves",
+    detail: "%APPDATA%\\RenPy · 38 saves older than 30 days in 9 games · newest save of each game stays",
+    bytes: 0.5 * GiB,
+    checked: true,
+    showItems: true,
+    errors: [],
+    items: [
+      item("renpy:0", "C:\\Users\\you\\AppData\\Roaming\\RenPy\\SummerNights-1650000000", 44, 0.3 * GiB, null, 22),
+      item("renpy:1", "C:\\Users\\you\\AppData\\Roaming\\RenPy\\Lighthouse-1690000000", 61, 0.2 * GiB, null, 16),
+    ],
+  },
+  {
+    id: "screenshots",
+    title: "Old screenshots",
+    detail: "Pictures\\Screenshots · 212 files older than 30 days",
+    bytes: 0.3 * GiB,
+    checked: true,
+    showItems: false,
+    errors: [],
+    items: [item("screenshots:0", "C:\\Users\\you\\Pictures\\Screenshots", 31, 0.3 * GiB, null, 212)],
+  },
+  {
+    id: "custom-0",
+    title: "Downloads\\installers",
+    detail: "Custom folder · 6 files older than 60 days · .exe .msi",
+    bytes: 0.6 * GiB,
+    checked: false,
+    showItems: false,
+    errors: [],
+    items: [item("custom-0:0", "C:\\Users\\you\\Downloads\\installers", 63, 0.6 * GiB, null, 6)],
+  },
+];
+
+let mockState: CleanGroup[] = mockGroups;
+let mockScanAt = 0;
+
+function reportOf(groups: CleanGroup[]): ScanReport {
+  return {
+    groups,
+    foundBytes: groups.reduce((s, g) => s + g.bytes, 0),
+    tookMs: 18_000,
+    finishedAt: mockScanAt,
+    cancelled: false,
+  };
 }
 
-export const cleaner = {
-  lastScan: "last scan 2 hours ago · 18 s",
-  foundBytes: 3.8 * GiB,
-  groups: [
-    {
-      id: "node_modules",
-      title: "node_modules",
-      detail: "14 folders in 6 projects · untouched for 30+ days",
-      bytes: 2.4 * GiB,
-      checked: true,
-      more: 10,
-      items: [
-        { path: "C:\\dev\\portfolio-site\\node_modules", ageDays: 94, bytes: 612 * 1024 ** 2 },
-        { path: "C:\\dev\\forum-client\\node_modules", ageDays: 71, bytes: 488 * 1024 ** 2 },
-        { path: "C:\\dev\\chatbot-ui\\node_modules", ageDays: 52, bytes: 430 * 1024 ** 2 },
-        { path: "C:\\dev\\notes-app\\node_modules", ageDays: 3, bytes: 390 * 1024 ** 2, active: true },
-      ],
-    },
-    {
-      id: "renpy",
-      title: "Ren'Py saves",
-      detail: "%APPDATA%\\RenPy · 38 saves in 9 games · newest save of each game stays",
-      bytes: 0.5 * GiB,
-      checked: true,
-      items: [],
-    },
-    {
-      id: "screenshots",
-      title: "Old screenshots",
-      detail: "Pictures\\Screenshots · 212 files older than 30 days",
-      bytes: 0.3 * GiB,
-      checked: true,
-      items: [],
-    },
-    {
-      id: "custom-0",
-      title: "Downloads\\installers",
-      detail: "Custom folder · 6 files older than 60 days · .exe .msi",
-      bytes: 0.6 * GiB,
-      checked: false,
-      items: [],
-    },
-  ] as CleanGroup[],
-};
+export function scanReport(): ScanReport {
+  mockState = mockGroups;
+  mockScanAt = Math.floor(Date.now() / 1000) - 7200;
+  return reportOf(mockState);
+}
+
+/** Preview only: drops the cleaned items from the mock report. */
+export function cleanResult(ids: string[]): CleanResult {
+  const gone = new Set(ids);
+  let cleanedBytes = 0;
+  mockState = mockState.map((g) => {
+    const items = g.items.filter((i) => {
+      if (!gone.has(i.id) || i.kept) return true;
+      cleanedBytes += i.bytes;
+      return false;
+    });
+    return { ...g, items, bytes: items.filter((i) => !i.kept).reduce((s, i) => s + i.bytes, 0) };
+  });
+  return {
+    cleanedBytes,
+    cleanedCount: ids.length,
+    recycled: true,
+    failures: [],
+    canUndo: true,
+    freeBytes: 67 * GiB,
+    drive: "C:",
+    report: reportOf(mockState),
+  };
+}
 
 export interface SpaceNode {
   name: string;

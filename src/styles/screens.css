@@ -96,11 +96,11 @@
   font-size: 14px;
   font-weight: 500;
 }
-.stepper.on-butter {
+.stepper.raised {
   background: var(--white);
 }
-.stepper.on-butter button:hover:not(:disabled) {
-  background: var(--butter);
+.stepper.raised button:hover:not(:disabled) {
+  background: var(--ground);
 }
 .range + .meter-labels {
   margin-top: 0;
@@ -370,6 +370,29 @@
 .stepper button:disabled {
   opacity: 0.35;
   cursor: default;
+}
+
+.folder-list {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.folder-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--white);
+  font-size: 12px;
+}
+.folder-list li .m {
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
 
 /* Tray flyout */

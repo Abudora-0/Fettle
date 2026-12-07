@@ -1,7 +1,7 @@
 import { useEffect, type CSSProperties } from "react";
 import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
 import { useData } from "../state";
-import { inTauri } from "../lib/api";
+import { api, inTauri } from "../lib/api";
 import type { Config } from "../lib/types";
 import { Card, Eyebrow, Setting, Stepper, SwitchSetting } from "../components/ui";
 import { Logo, NoDataMark, Shield } from "../components/icons";
@@ -35,6 +35,21 @@ export function Settings() {
     const i = AGE_STEPS.findIndex((d) => d >= age);
     const next = AGE_STEPS[Math.max(0, Math.min(AGE_STEPS.length - 1, (i < 0 ? AGE_STEPS.length - 1 : i) + dir))];
     set((c) => ({ ...c, cleaner: { ...c.cleaner, old_after_days: next } }));
+  };
+
+  const active = config.cleaner.active_project_days;
+  const stepActive = (dir: 1 | -1) => {
+    const i = AGE_STEPS.findIndex((d) => d >= active);
+    const next = AGE_STEPS[Math.max(0, Math.min(AGE_STEPS.length - 1, (i < 0 ? AGE_STEPS.length - 1 : i) + dir))];
+    set((c) => ({ ...c, cleaner: { ...c.cleaner, active_project_days: next } }));
+  };
+
+  const roots = config.cleaner.project_roots;
+  const setRoots = (fn: (r: string[]) => string[]) =>
+    set((c) => ({ ...c, cleaner: { ...c.cleaner, project_roots: fn(c.cleaner.project_roots) } }));
+  const addRoot = async () => {
+    const path = await api.pickFolder().catch(() => null);
+    if (path && !roots.some((r) => r.toLowerCase() === path.toLowerCase())) setRoots((r) => [...r, path]);
   };
 
   return (
@@ -120,6 +135,34 @@ export function Settings() {
             onStep={stepAge}
             canDown={age > AGE_STEPS[0]}
             canUp={age < AGE_STEPS[AGE_STEPS.length - 1]}
+            less="Fewer days"
+            more="More days"
+          />
+        </Setting>
+        <Setting title="Project folders" desc="Where fettle looks for node_modules.">
+          <button type="button" className="btn outline xs" onClick={() => void addRoot()}>
+            Add
+          </button>
+        </Setting>
+        {roots.length > 0 && (
+          <ul className="folder-list">
+            {roots.map((r) => (
+              <li key={r}>
+                <span className="m">{r}</span>
+                <button type="button" className="link-btn" aria-label={`Remove ${r}`} onClick={() => setRoots((x) => x.filter((y) => y !== r))}>
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <Setting title="A project counts as active for" desc="Its node_modules stay while you work on it.">
+          <Stepper
+            label="A project counts as active for"
+            value={`${active} days`}
+            onStep={stepActive}
+            canDown={active > AGE_STEPS[0]}
+            canUp={active < AGE_STEPS[AGE_STEPS.length - 1]}
             less="Fewer days"
             more="More days"
           />

@@ -1,14 +1,13 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { api } from "../lib/api";
 import { minutes, size } from "../lib/format";
-import { useData } from "../state";
-import { cleaner } from "../data/mock";
+import { readyBytes, useData } from "../state";
 import { ChargeMeter, Eyebrow, Switch } from "../components/ui";
 import { Gear, Logo } from "../components/icons";
 import { SpaceStrip } from "./Space";
 
 export function Flyout() {
-  const { battery: b, drives, report, config } = useData();
+  const { battery: b, drives, report, config, cleaner } = useData();
   const [paused, setPaused] = useState(false);
   const upper = config.alerts.upper;
 
@@ -21,7 +20,7 @@ export function Flyout() {
     api.setAlertsPaused(v).catch(console.warn);
   };
 
-  const ready = cleaner.groups.filter((g) => g.checked).reduce((s, g) => s + g.bytes, 0);
+  const ready = readyBytes(cleaner.report);
   const warned = drives?.filter((d) => d.status === "warning" || d.status === "failing") ?? [];
   const vol = report?.volumes.find((v) => v.letter === "C") ?? report?.volumes[0];
 
@@ -63,8 +62,8 @@ export function Flyout() {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 }}>
         <div className="fly-tile" style={{ background: "var(--butter)" }}>
           <Eyebrow>Cleaner</Eyebrow>
-          <div className="b fly-num">{size(ready)}</div>
-          <div style={{ fontSize: 13 }}>ready to clean</div>
+          <div className="b fly-num">{ready != null ? size(ready) : "--"}</div>
+          <div style={{ fontSize: 13 }}>{ready != null ? "ready to clean" : "not scanned yet"}</div>
           <div style={{ marginTop: 6 }}>
             <button type="button" className="btn xs" onClick={() => api.openMain("cleaner")}>
               Clean now

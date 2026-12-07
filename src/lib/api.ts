@@ -1,11 +1,27 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { BatteryHistory, BatterySnapshot, ChargeLimit, ChargeLimitInfo, Config, DrivesReport, SystemInfo, Tab } from "./types";
+import type {
+  BatteryHistory,
+  BatterySnapshot,
+  ChargeLimit,
+  ChargeLimitInfo,
+  CleanResult,
+  Config,
+  DrivesReport,
+  ScanReport,
+  SystemInfo,
+  Tab,
+  UndoResult,
+} from "./types";
 import * as mock from "../data/mock";
 
 /** False when the UI runs in a plain browser (vite dev), where mock data stands in. */
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
-async function call<T>(cmd: string, fallback: () => T, args?: Record<string, unknown>): Promise<T> {
+function mockDelay<T>(value: T, ms: number): Promise<T> {
+  return new Promise((resolve) => setTimeout(() => resolve(value), ms));
+}
+
+async function call<T>(cmd: string, fallback: () => T | Promise<T>, args?: Record<string, unknown>): Promise<T> {
   if (!inTauri) return fallback();
   return invoke<T>(cmd, args);
 }
@@ -22,6 +38,12 @@ export const api = {
   setConfig: (config: Config) => call<void>("set_config", () => undefined, { config }),
   alertsPaused: () => call<boolean>("alerts_paused", () => false),
   setAlertsPaused: (paused: boolean) => call<void>("set_alerts_paused", () => undefined, { paused }),
+  cleanerScan: () => call<ScanReport>("cleaner_scan", () => mockDelay(mock.scanReport(), 900)),
+  cleanerCancel: () => call<void>("cleaner_cancel", () => undefined),
+  cleanerLast: () => call<ScanReport | null>("cleaner_last", () => null),
+  cleanerClean: (ids: string[]) => call<CleanResult>("cleaner_clean", () => mock.cleanResult(ids), { ids }),
+  cleanerUndo: () => call<UndoResult>("cleaner_undo", () => ({ restored: 1, missing: 0 })),
+  pickFolder: () => call<string | null>("pick_folder", () => "C:\\Users\\you\\Downloads\\old-stuff"),
   openMain: (tab?: Tab) => call<void>("open_main", () => undefined, { tab }),
   quit: () => call<void>("quit", () => undefined),
 };

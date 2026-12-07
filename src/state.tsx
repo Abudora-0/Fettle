@@ -1,7 +1,8 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { api } from "./lib/api";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { listen } from "@tauri-apps/api/event";
+import { api, inTauri } from "./lib/api";
 import { usePoll } from "./lib/usePoll";
-import type { Config, DrivesReport, SystemInfo } from "./lib/types";
+import type { Config, DrivesReport, ScanReport, SystemInfo } from "./lib/types";
 import { batteryView, driveViews, type BatteryView, type DriveView } from "./data/model";
 import * as mock from "./data/mock";
 
@@ -12,6 +13,21 @@ interface Data {
   system: SystemInfo | null;
   config: Config;
   updateConfig: (fn: (c: Config) => Config) => void;
+  cleaner: CleanerState;
+}
+
+export interface CleanerState {
+  report: ScanReport | null;
+  /** What the running scan is looking at, null when idle. */
+  phase: string | null;
+  scan: () => Promise<void>;
+  cancel: () => void;
+  setReport: (r: ScanReport | null) => void;
+}
+
+/** Bytes the default selection would clean: the checked groups. */
+export function readyBytes(report: ScanReport | null): number | null {
+  return report ? report.groups.filter((g) => g.checked).reduce((s, g) => s + g.bytes, 0) : null;
 }
 
 const Ctx = createContext<Data | null>(null);
@@ -30,6 +46,28 @@ export function DataProvider({ children }: { children: ReactNode }) {
     api.config().then(setConfig).catch(console.warn);
   }, []);
 
+  const [cleanReport, setCleanReport] = useState<ScanReport | null>(null);
+  const [phase, setPhase] = useState<string | null>(null);
+
+  useEffect(() => {
+    const refresh = () => api.cleanerLast().then(setCleanReport).catch(console.warn);
+    refresh();
+    if (!inTauri) return;
+    const offs = [listen("cleaner-changed", refresh), listen<string>("cleaner-progress", (e) => setPhase(e.payload))];
+    return () => offs.forEach((p) => p.then((off) => off()));
+  }, []);
+
+  const scan = useCallback(async () => {
+    setPhase("starting");
+    try {
+      setCleanReport(await api.cleanerScan());
+    } catch (e) {
+      console.warn(e);
+    } finally {
+      setPhase(null);
+    }
+  }, []);
+
   const value = useMemo<Data>(() => {
     const { upper, lower } = config.alerts;
     return {
@@ -38,6 +76,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       report: report ?? null,
       system: system ?? null,
       config,
+      cleaner: { report: cleanReport, phase, scan, cancel: () => void api.cleanerCancel(), setReport: setCleanReport },
       updateConfig: (fn) => {
         setConfig((prev) => {
           const next = fn(prev);
@@ -46,7 +85,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         });
       },
     };
-  }, [snapshot, history, report, system, config]);
+  }, [snapshot, history, report, system, config, cleanReport, phase, scan]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
