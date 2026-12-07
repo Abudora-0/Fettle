@@ -177,3 +177,38 @@ export function DriveStatusMark({ status, text }: { status: DriveStatus; text?: 
     </span>
   );
 }
+
+/** Minus and plus around a value. Used instead of a native number input. */
+export function Stepper({
+  label,
+  value,
+  onStep,
+  canDown,
+  canUp,
+  less = "Less",
+  more = "More",
+  className = "",
+}: {
+  label: string;
+  value: ReactNode;
+  onStep: (dir: -1 | 1) => void;
+  canDown: boolean;
+  canUp: boolean;
+  less?: string;
+  more?: string;
+  className?: string;
+}) {
+  return (
+    <div className={`stepper ${className}`} role="group" aria-label={label}>
+      <button type="button" aria-label={less} onClick={() => onStep(-1)} disabled={!canDown}>
+        -
+      </button>
+      <span className="m" aria-live="polite">
+        {value}
+      </span>
+      <button type="button" aria-label={more} onClick={() => onStep(1)} disabled={!canUp}>
+        +
+      </button>
+    </div>
+  );
+}

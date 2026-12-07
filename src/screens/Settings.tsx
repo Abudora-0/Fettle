@@ -3,7 +3,7 @@ import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
 import { useData } from "../state";
 import { inTauri } from "../lib/api";
 import type { Config } from "../lib/types";
-import { Card, Eyebrow, Setting, SwitchSetting } from "../components/ui";
+import { Card, Eyebrow, Setting, Stepper, SwitchSetting } from "../components/ui";
 import { Logo, NoDataMark, Shield } from "../components/icons";
 
 const AGE_STEPS = [7, 14, 30, 60, 90, 180];
@@ -114,15 +114,15 @@ export function Settings() {
           onChange={(v) => set((c) => ({ ...c, cleaner: { ...c.cleaner, recycle_bin: v } }))}
         />
         <Setting title="Old means older than" desc="For screenshots and custom folders.">
-          <div className="stepper" role="group" aria-label="Old means older than">
-            <button type="button" aria-label="Fewer days" onClick={() => stepAge(-1)} disabled={age <= AGE_STEPS[0]}>
-              -
-            </button>
-            <span className="m" aria-live="polite">{age} days</span>
-            <button type="button" aria-label="More days" onClick={() => stepAge(1)} disabled={age >= AGE_STEPS[AGE_STEPS.length - 1]}>
-              +
-            </button>
-          </div>
+          <Stepper
+            label="Old means older than"
+            value={`${age} days`}
+            onStep={stepAge}
+            canDown={age > AGE_STEPS[0]}
+            canUp={age < AGE_STEPS[AGE_STEPS.length - 1]}
+            less="Fewer days"
+            more="More days"
+          />
         </Setting>
         <SwitchSetting
           title="Ask before each project"
