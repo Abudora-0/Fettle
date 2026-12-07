@@ -1,0 +1,10 @@
+[package]
+name = "fettle-proto"
+description = "Wire protocol between fettle and its elevated helper"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
