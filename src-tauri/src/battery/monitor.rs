@@ -113,11 +113,7 @@ fn on_toast(app: &AppHandle, arg: &str) {
     if let Some(kind) = arg.strip_prefix("snooze:").and_then(Kind::parse) {
         let _ = app.state::<MonitorHandle>().0.send(Msg::Snooze(kind));
     } else if let Some(tab) = arg.strip_prefix("open:") {
-        let tab = tab.to_string();
-        let handle = app.clone();
-        let _ = app.run_on_main_thread(move || {
-            let _ = window::open_main(&handle, Some(&tab));
-        });
+        window::open_main_later(app, tab);
     }
 }
 

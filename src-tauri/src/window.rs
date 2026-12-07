@@ -32,6 +32,14 @@ pub fn open_main(app: &AppHandle, tab: Option<&str>) -> tauri::Result<()> {
     Ok(())
 }
 
+/// For callers off the main thread, such as toast buttons.
+pub fn open_main_later(app: &AppHandle, tab: &str) {
+    let (tab, handle) = (tab.to_string(), app.clone());
+    let _ = app.run_on_main_thread(move || {
+        let _ = open_main(&handle, Some(&tab));
+    });
+}
+
 pub fn toggle_flyout(app: &AppHandle, tray_rect: Rect) -> tauri::Result<()> {
     if app.get_webview_window(FLYOUT).is_some() {
         close_flyout(app);

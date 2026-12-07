@@ -112,10 +112,7 @@ pub fn on_toast(app: &AppHandle, arg: &str) {
         }
         other => {
             if let Some(tab) = other.strip_prefix("open:") {
-                let (tab, handle) = (tab.to_string(), app.clone());
-                let _ = app.run_on_main_thread(move || {
-                    let _ = window::open_main(&handle, Some(&tab));
-                });
+                window::open_main_later(app, tab);
             }
         }
     }
