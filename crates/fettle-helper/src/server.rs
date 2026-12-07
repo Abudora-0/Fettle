@@ -21,7 +21,7 @@ use windows::Win32::System::Pipes::{
     PIPE_TYPE_BYTE, PIPE_WAIT,
 };
 
-use crate::dell;
+use crate::{dell, disk};
 
 /// A SID string is "S-" followed by digits and dashes. Checked before it goes into SDDL.
 pub fn is_valid_sid(sid: &str) -> bool {
@@ -160,7 +160,8 @@ pub fn respond(line: &str) -> Response {
         Command::Ping => Ok(Payload::Pong),
         Command::ChargeLimitGet => dell::read().map(Payload::ChargeLimit),
         Command::ChargeLimitSet { limit } => dell::write(limit).map(Payload::ChargeLimit),
-        Command::SmartRead { .. } => Err(HelperError::NotSupported { reason: "SMART reads arrive in M4".into() }),
+        Command::SmartRead { disk_number } => disk::smart(disk_number).map(Payload::Smart),
+        Command::ReadSample { disk_number, offset, len } => disk::sample(disk_number, offset, len).map(Payload::Sample),
         Command::MftScan { .. } => Err(HelperError::NotSupported { reason: "MFT scan arrives in M5".into() }),
     };
     Response { version: PROTOCOL_VERSION, id: req.id, result }

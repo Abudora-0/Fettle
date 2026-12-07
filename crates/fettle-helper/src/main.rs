@@ -2,8 +2,10 @@
 //!
 //!   fettle-helper --serve --client-sid <SID>   pipe server, exits after 60 s idle
 //!   fettle-helper --probe-dell                 read only report of the Dell BIOS charge settings
+//!   fettle-helper --probe-smart                read only SMART dump of every disk
 
 mod dell;
+mod disk;
 mod server;
 
 fn main() {
@@ -12,6 +14,7 @@ fn main() {
 
     match args.first().map(String::as_str) {
         Some("--probe-dell") => dell::probe(),
+        Some("--probe-smart") => disk::probe(),
         Some("--serve") => {
             let Some(sid) = arg_after("--client-sid") else {
                 eprintln!("--serve needs --client-sid");
@@ -24,7 +27,7 @@ fn main() {
         }
         _ => {
             eprintln!(
-                "fettle-helper {} (protocol {}): use --serve --client-sid <SID> or --probe-dell",
+                "fettle-helper {} (protocol {}): use --serve --client-sid <SID>, --probe-dell or --probe-smart",
                 env!("CARGO_PKG_VERSION"),
                 fettle_proto::PROTOCOL_VERSION
             );

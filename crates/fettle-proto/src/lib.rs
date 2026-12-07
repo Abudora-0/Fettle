@@ -33,6 +33,8 @@ pub enum Command {
     ChargeLimitGet,
     ChargeLimitSet { limit: ChargeLimit },
     SmartRead { disk_number: u32 },
+    /// Times one read of a raw disk. Only timing and an error code come back, never the data.
+    ReadSample { disk_number: u32, offset: u64, len: u32 },
     MftScan { volume: char },
 }
 
@@ -48,7 +50,8 @@ pub struct Response {
 pub enum Payload {
     Pong,
     ChargeLimit(ChargeLimitInfo),
-    Smart { attributes: Vec<SmartAttribute>, overall_ok: bool },
+    Smart(SmartRaw),
+    Sample(ReadSample),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -99,15 +102,36 @@ pub struct ChargeLimitInfo {
     pub min_gap: u8,
 }
 
+/// Read samples must be aligned to this and no longer than MAX_SAMPLE.
+pub const SAMPLE_ALIGN: u64 = 4096;
+pub const MAX_SAMPLE: u32 = 8 * 1024 * 1024;
+
+/// SMART data as the drive returned it, hex encoded. fettle parses it, so the helper stays small.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-pub struct SmartAttribute {
-    pub id: u8,
-    pub name: String,
-    pub value: u8,
-    pub worst: u8,
-    pub threshold: u8,
-    pub raw: u64,
-    pub flagged: bool,
+#[serde(tag = "protocol", rename_all = "camelCase")]
+pub enum SmartRaw {
+    /// SMART READ DATA and READ THRESHOLDS sectors, 512 bytes each. `passed` is RETURN STATUS.
+    Ata { passed: Option<bool>, data: String, thresholds: Option<String> },
+    /// The 512 byte SMART / Health Information log page.
+    Nvme { log: String },
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct ReadSample {
+    pub micros: u64,
+    /// Windows error code when the read failed.
+    pub error: Option<u32>,
+}
+
+pub fn to_hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+pub fn from_hex(s: &str) -> Option<Vec<u8>> {
+    if !s.len().is_multiple_of(2) {
+        return None;
+    }
+    (0..s.len()).step_by(2).map(|i| u8::from_str_radix(s.get(i..i + 2)?, 16).ok()).collect()
 }
 
 impl Request {
@@ -145,6 +169,15 @@ mod tests {
         let resp = Response { version: 1, id: 3, result: Err(HelperError::BiosPasswordRequired) };
         let line = serde_json::to_string(&resp).unwrap();
         assert_eq!(serde_json::from_str::<Response>(&line).unwrap(), resp);
+    }
+
+    #[test]
+    fn hex_round_trips() {
+        let bytes = [0u8, 1, 0x4f, 0xc2, 255];
+        assert_eq!(to_hex(&bytes), "00014fc2ff");
+        assert_eq!(from_hex(&to_hex(&bytes)).unwrap(), bytes);
+        assert_eq!(from_hex("abc"), None);
+        assert_eq!(from_hex("zz"), None);
     }
 
     #[test]
