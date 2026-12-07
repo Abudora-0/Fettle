@@ -2,9 +2,11 @@
 //! the user's folder rules. Nothing is deleted during a scan. Cleaning works on item ids from
 //! the last scan only, and every path is checked again right before it goes.
 
+pub mod commands;
 pub mod files;
 pub mod log;
 pub mod node;
+pub mod reminder;
 pub mod renpy;
 pub mod safety;
 pub mod walk;

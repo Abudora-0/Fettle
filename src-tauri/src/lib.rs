@@ -5,6 +5,7 @@ pub mod drives;
 pub mod helper;
 pub mod memory;
 pub mod notify;
+pub mod picker;
 pub mod tray;
 pub mod window;
 
@@ -152,6 +153,7 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--tray"])))
         .manage(AppState::new(cfg))
+        .manage(cleaner::Cleaner::default())
         .invoke_handler(tauri::generate_handler![
             battery_snapshot,
             battery_history,
@@ -164,6 +166,12 @@ pub fn run() {
             alerts_paused,
             set_alerts_paused,
             open_main,
+            cleaner::commands::cleaner_scan,
+            cleaner::commands::cleaner_cancel,
+            cleaner::commands::cleaner_last,
+            cleaner::commands::cleaner_clean,
+            cleaner::commands::cleaner_undo,
+            cleaner::commands::pick_folder,
             quit,
         ])
         .setup(|app| {

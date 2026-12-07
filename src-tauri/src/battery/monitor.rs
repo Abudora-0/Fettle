@@ -55,6 +55,7 @@ pub fn start(app: &AppHandle) {
 
             let state = app.state::<AppState>();
             crate::tray::sync_pause_label(&app);
+            crate::cleaner::reminder::tick(&app);
             let Some((reading, secs_left)) = read() else { continue };
             let cfg = state.config.lock().unwrap().alerts.clone();
             if let Some(kind) = engine.check(reading, &cfg, Instant::now(), state.alerts_paused()) {
