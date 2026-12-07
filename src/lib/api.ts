@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { BatterySnapshot, Config, DrivesReport, SystemInfo, Tab } from "./types";
+import type { BatteryHistory, BatterySnapshot, ChargeLimit, ChargeLimitInfo, Config, DrivesReport, SystemInfo, Tab } from "./types";
 import * as mock from "../data/mock";
 
 /** False when the UI runs in a plain browser (vite dev), where mock data stands in. */
@@ -12,6 +12,10 @@ async function call<T>(cmd: string, fallback: () => T, args?: Record<string, unk
 
 export const api = {
   battery: () => call<BatterySnapshot>("battery_snapshot", () => mock.batterySnapshot),
+  history: () => call<BatteryHistory>("battery_history", () => mock.batteryHistory),
+  chargeLimitGet: () => call<ChargeLimitInfo>("charge_limit_get", () => mock.chargeLimit),
+  chargeLimitSet: (limit: ChargeLimit) =>
+    call<ChargeLimitInfo>("charge_limit_set", () => ({ ...mock.chargeLimit, limit }), { limit }),
   drives: () => call<DrivesReport>("drives_report", () => mock.drivesReport),
   system: () => call<SystemInfo>("system_info", () => mock.systemInfo),
   config: () => call<Config>("get_config", () => mock.config),

@@ -56,6 +56,28 @@ export type ChargeLimitSupport =
   | { kind: "needsHelper"; vendor: string; method: string }
   | { kind: "notSupported"; reason: string };
 
+export interface BatteryHistory {
+  /** "YYYY-MM", oldest first, no gaps. */
+  months: string[];
+  /** Full charge capacity per month, % of the first design capacity seen. */
+  pct: number[];
+  wearPerMonth: number | null;
+  designChange: { fromMwh: number; toMwh: number } | null;
+  daysRecorded: number;
+}
+
+export type ChargeLimit =
+  | { mode: "standard" | "express" | "primarilyAc" | "adaptive" }
+  | { mode: "custom"; start: number; stop: number };
+
+export interface ChargeLimitInfo {
+  limit: ChargeLimit;
+  modes: string[];
+  startBounds: [number, number];
+  stopBounds: [number, number];
+  minGap: number;
+}
+
 export interface SystemInfo {
   machine: { manufacturer: string; model: string };
   chargeLimit: ChargeLimitSupport;

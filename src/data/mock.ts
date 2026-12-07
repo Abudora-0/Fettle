@@ -1,7 +1,7 @@
 // Mock data matching the design reference. Used in the browser preview and for
 // modules whose backend is not built yet (cleaner, space map, SMART table).
 
-import type { BatterySnapshot, Config, DrivesReport, SystemInfo } from "../lib/types";
+import type { BatteryHistory, BatterySnapshot, ChargeLimitInfo, Config, DrivesReport, SystemInfo } from "../lib/types";
 
 const GiB = 1024 ** 3;
 
@@ -66,8 +66,31 @@ export const config: Config = {
 };
 
 /** Monthly full charge capacity in % of design, oldest first. */
-export const capacityHistory = [94, 93.4, 92.7, 92.1, 91.2, 90.6, 90, 89.4, 88.9, 88.3, 87.8, 87.4, 87];
-export const wearPerMonth = 0.6;
+const capacityHistory = [94, 93.4, 92.7, 92.1, 91.2, 90.6, 90, 89.4, 88.9, 88.3, 87.8, 87.4, 87];
+
+function lastMonths(count: number): string[] {
+  const now = new Date();
+  return Array.from({ length: count }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - (count - 1 - i), 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  });
+}
+
+export const batteryHistory: BatteryHistory = {
+  months: lastMonths(capacityHistory.length),
+  pct: capacityHistory,
+  wearPerMonth: 0.6,
+  designChange: null,
+  daysRecorded: 365,
+};
+
+export const chargeLimit: ChargeLimitInfo = {
+  limit: { mode: "custom", start: 50, stop: 80 },
+  modes: ["adaptive", "standard", "express", "primarilyAc", "custom"],
+  startBounds: [50, 100],
+  stopBounds: [50, 100],
+  minGap: 5,
+};
 
 export interface SmartRow {
   id: string;

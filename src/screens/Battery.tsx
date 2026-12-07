@@ -1,8 +1,10 @@
 import { useData } from "../state";
 import { minutes } from "../lib/format";
 import { Bar, Card, ChargeMeter, Eyebrow, Pill, SwitchSetting } from "../components/ui";
-import { Bolt, Plug, Shield } from "../components/icons";
+import { Bolt, Plug } from "../components/icons";
+import { AlertRange } from "../components/AlertRange";
 import { CapacityChart } from "../components/CapacityChart";
+import { ChargeLimitCard } from "../components/ChargeLimitCard";
 
 export function Battery() {
   const { battery: b, system, config, updateConfig } = useData();
@@ -12,6 +14,7 @@ export function Battery() {
 
   const setAlert = (key: "notify_upper" | "notify_lower" | "notify_full", v: boolean) =>
     updateConfig((c) => ({ ...c, alerts: { ...c.alerts, [key]: v } }));
+  const setRange = (lo: number, hi: number) => updateConfig((c) => ({ ...c, alerts: { ...c.alerts, lower: lo, upper: hi } }));
 
   if (b && !b.present) {
     return (
@@ -24,6 +27,8 @@ export function Battery() {
   }
 
   const health = b?.healthPct != null ? Math.round(b.healthPct) : null;
+  const wear = b?.history?.wearPerMonth ?? null;
+  const change = b?.history?.designChange ?? null;
   const state = b?.charging ? "Charging" : b?.onAc ? "Plugged in" : "On battery";
 
   return (
@@ -52,7 +57,12 @@ export function Battery() {
           <div className="pills">
             <Pill white>{b?.cycles != null ? `${b.cycles} cycles` : "Cycles not reported"}</Pill>
             {b?.wearPct != null && <Pill white>{Math.round(b.wearPct)}% worn</Pill>}
-            <Pill white>{b?.wearPerMonth != null ? `${b.wearPerMonth}% per month` : "Trend after 30 days"}</Pill>
+            <Pill white>{wear != null ? `${wear}% per month` : "Trend after 30 days"}</Pill>
+            {change && (
+              <span title={`Design capacity was ${(change.fromMwh / 1000).toFixed(1)} Wh when fettle first saw this battery.`}>
+                <Pill white>Design value changed by firmware</Pill>
+              </span>
+            )}
           </div>
         </Card>
 
@@ -95,7 +105,7 @@ export function Battery() {
             <Eyebrow>Charge alerts</Eyebrow>
             <span className="m" style={{ fontSize: 11 }}>works on every laptop</span>
           </div>
-          <RangeView lower={lower} upper={upper} />
+          <AlertRange lower={lower} upper={upper} onChange={setRange} />
           <SwitchSetting
             title={`Tell me at ${upper}% while charging`}
             desc="Unplug now, your battery will last longer."
@@ -116,39 +126,7 @@ export function Battery() {
           />
         </Card>
 
-        <Card bg="var(--butter)" padding="26px" label="Charge limit">
-          <div className="card-head">
-            <Eyebrow>Charge limit</Eyebrow>
-            <Pill>{support?.kind === "needsHelper" ? `${support.vendor} BIOS` : "Alerts only"}</Pill>
-          </div>
-          {support?.kind === "needsHelper" ? (
-            <>
-              <div className="segmented" role="group" aria-label="Charge limit mode">
-                <button type="button" aria-pressed="false">Off</button>
-                <button type="button" aria-pressed="true">Stop at {upper}%</button>
-              </div>
-              <div style={{ fontSize: 14, lineHeight: 1.5 }}>
-                Your {vendor} keeps a firmware charge limit. Reading and setting it needs the helper, so Windows asks for
-                permission once. If a BIOS password is set, fettle will say so here.
-              </div>
-              <div>
-                <button type="button" className="btn">
-                  <Shield color="var(--butter)" />
-                  Set up helper
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="big" style={{ fontSize: 34, letterSpacing: "-.02em", lineHeight: 1 }}>
-                Not supported here, alerts only
-              </div>
-              <div style={{ fontSize: 14, lineHeight: 1.5 }}>
-                {support?.reason ?? "Checking this laptop."} Charge alerts above still protect the battery.
-              </div>
-            </>
-          )}
-        </Card>
+        <ChargeLimitCard support={support} vendor={vendor} />
       </div>
     </>
   );
@@ -163,21 +141,5 @@ function CapacityRow({ label, wh, pct, fill }: { label: string; wh: number | nul
       </div>
       <Bar pct={wh != null ? pct : 0} fillBg={fill} thick />
     </div>
-  );
-}
-
-function RangeView({ lower, upper }: { lower: number; upper: number }) {
-  return (
-    <>
-      <div className="range" role="img" aria-label={`Alerts below ${lower} and above ${upper} percent`}>
-        <div className="band" style={{ left: `${lower}%`, width: `${upper - lower}%` }} />
-        <div className="thumb" style={{ left: `${lower}%` }} />
-        <div className="thumb" style={{ left: `${upper}%` }} />
-      </div>
-      <div className="meter-labels" style={{ margin: "0 8px 6px" }}>
-        <span style={{ left: `${lower}%`, transform: "translateX(-50%)" }}>{lower}</span>
-        <span style={{ left: `${upper}%`, transform: "translateX(-50%)" }}>{upper}</span>
-      </div>
-    </>
   );
 }

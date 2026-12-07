@@ -20,7 +20,8 @@ const BATTERY_MS = 30_000;
 const DRIVES_MS = 30 * 60_000;
 
 export function DataProvider({ children }: { children: ReactNode }) {
-  const snapshot = usePoll(api.battery, BATTERY_MS);
+  const snapshot = usePoll(api.battery, BATTERY_MS, "battery-changed");
+  const history = usePoll(api.history, null, "battery-changed");
   const report = usePoll(api.drives, DRIVES_MS);
   const system = usePoll(api.system, null);
   const [config, setConfig] = useState<Config>(mock.config);
@@ -32,7 +33,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Data>(() => {
     const { upper, lower } = config.alerts;
     return {
-      battery: snapshot ? batteryView(snapshot, system, upper, lower) : null,
+      battery: snapshot ? batteryView(snapshot, system, history, upper, lower) : null,
       drives: report ? driveViews(report) : null,
       report: report ?? null,
       system: system ?? null,
@@ -45,7 +46,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         });
       },
     };
-  }, [snapshot, report, system, config]);
+  }, [snapshot, history, report, system, config]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

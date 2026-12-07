@@ -1,8 +1,8 @@
 // Turns raw command results into what the screens draw.
 
-import type { BatterySnapshot, DriveStatus, DrivesReport, PhysicalDisk, SystemInfo, Volume } from "../lib/types";
+import type { BatteryHistory, BatterySnapshot, DriveStatus, DrivesReport, PhysicalDisk, SystemInfo, Volume } from "../lib/types";
 import { diskSize } from "../lib/format";
-import { capacityHistory, smartByDisk, wearPerMonth, type SmartRow } from "./mock";
+import { smartByDisk, type SmartRow } from "./mock";
 import { inTauri } from "../lib/api";
 
 export interface BatteryView {
@@ -19,11 +19,16 @@ export interface BatteryView {
   /** Minutes until the upper alert while charging, or the lower alert while discharging. */
   minutesToAlert: number | null;
   vendor: string;
-  history: number[] | null;
-  wearPerMonth: number | null;
+  history: BatteryHistory | null;
 }
 
-export function batteryView(b: BatterySnapshot, sys: SystemInfo | undefined, upper: number, lower: number): BatteryView {
+export function batteryView(
+  b: BatterySnapshot,
+  sys: SystemInfo | undefined,
+  history: BatteryHistory | undefined,
+  upper: number,
+  lower: number,
+): BatteryView {
   const charging = b.charging === true;
   const watts = b.rateMw != null && b.rateMw !== 0 ? Math.abs(b.rateMw) / 1000 : null;
 
@@ -48,9 +53,7 @@ export function batteryView(b: BatterySnapshot, sys: SystemInfo | undefined, upp
     watts,
     minutesToAlert,
     vendor: maker,
-    // Daily history starts in M2. Until then only the preview shows a curve.
-    history: inTauri ? null : capacityHistory,
-    wearPerMonth: inTauri ? null : wearPerMonth,
+    history: history ?? null,
   };
 }
 

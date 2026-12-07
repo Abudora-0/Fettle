@@ -54,6 +54,14 @@
   border-radius: var(--r-pill);
   background: var(--track);
   margin: 8px 8px 2px;
+  cursor: pointer;
+  touch-action: none;
+}
+/* Taller hit area than the drawn track. */
+.range::before {
+  content: "";
+  position: absolute;
+  inset: -12px 0;
 }
 .range .band {
   position: absolute;
@@ -70,6 +78,29 @@
   border-radius: 50%;
   background: var(--ink);
   border: 4px solid var(--ground);
+  cursor: grab;
+}
+.range .thumb:active {
+  cursor: grabbing;
+}
+.range .thumb:focus-visible {
+  outline: 3px solid var(--violet);
+  outline-offset: 2px;
+}
+
+.limit-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.stepper.on-butter {
+  background: var(--white);
+}
+.stepper.on-butter button:hover:not(:disabled) {
+  background: var(--butter);
 }
 .range + .meter-labels {
   margin-top: 0;
