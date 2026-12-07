@@ -54,6 +54,31 @@ Compared side by side in a 1280 wide viewport.
 - Charge limit card: the button says "Read from BIOS" instead of "Set up helper", since the helper needs no install step. After reading, start and stop steppers appear under the Off / Stop at toggle; the design shows the toggle only, because Lenovo has a single fixed limit.
 - The alert range thumbs can be dragged; the design draws them static.
 
-## Next: M3 cleaner
+## M3 cleaner (done)
 
-- Scanners for node_modules (inactive projects), Ren'Py saves, old screenshots, custom folders; dry run, Recycle Bin, safety blocklist, reparse points never followed, action log and undo.
+- Scanners: node_modules of inactive projects under the configured project folders, old Ren'Py saves, old screenshots, and custom folder rules. Results come with sizes, ages and the reason anything is kept.
+- Clean to the Recycle Bin (or permanently, with a second click), every path checked again right before deletion, junctions and placeholders never followed. Files open in another program are skipped and reported.
+- Action log in `%LOCALAPPDATA%\fettle\logs\cleanup-YYYY-MM-DD.log`, one line per recycled, deleted, skipped or restored item.
+- Undo of the last cleanup from the screen and from the "Cleaned 3.2 GB" toast, which also has "Open Recycle Bin".
+- Scan progress, Stop, low priority scan threads, weekly reminder toast.
+- Settings: project folders (native folder picker) and how long a project counts as active. Cleaner: add, edit and remove custom folder rules.
+- Overview, flyout and the Cleaner tab show the real "ready to clean" number once a scan exists.
+
+### Checked
+
+- 22 cleaner tests, including: junctions are never crossed by the walk or by delete, a node_modules swapped for a junction after the scan is refused and the junction target survives, wrong shapes and protected folders are refused, drive roots cannot be rules, newest Ren'Py save and `persistent` stay, only selected ids are deleted.
+- By hand: a real Recycle Bin round trip (`recycle_and_undo`), and a read only scan of this PC with `D:\Code` as a project folder: 44 stale node_modules (15.5 GB), 7 active kept, 259 old screenshots in OneDrive (41 MB), no Ren'Py games.
+- In the preview: selection, group indeterminate state, clean, undo with rescan, permanent delete confirmation.
+
+### Differences from the design reference
+
+- The Rescan button turns into Stop while a scan runs.
+- "+ N more folders" expands the list instead of being plain text.
+- Active (kept) projects sort last, so they are usually inside "+ N more"; the group line says how many are kept.
+- The custom folder rule card can edit the age with a stepper and the file types with a text field, and remove a rule. The design shows a static rule.
+- Settings gains "Project folders" and "A project counts as active for" rows in Cleaner defaults.
+- With permanent delete on, the big button reads "Delete N for good" and asks for a second click.
+
+## Next: M4 drives
+
+- SMART through the helper (`SmartRead`), temperature, power on hours, reallocated and pending sectors, NVMe wear; status rules from the brief; drive warning toasts.

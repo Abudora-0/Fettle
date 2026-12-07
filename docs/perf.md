@@ -31,3 +31,18 @@ Notes:
 - Background work since M2: one monitor thread wakes on Windows power events (AC change, percent change) and every 30 s. Each wake is one `GetSystemPowerStatus` call; once a day it also reads the battery IOCTL for the history sample. No WMI in the tray agent.
 - The M2 row is a debug build, so it is an upper bound. The next release measurement comes with M3.
 - A full LTO release build takes about 30 minutes on this laptop. Use `cargo build` or `npm run tauri dev` for day to day work.
+
+## Cleaner scan
+
+Read-only scan of the real machine with `D:\Code` as the projects folder (51 node_modules folders, 15.5 GB of them stale, plus 259 old screenshots). Measured with the ignored `real_scan` test: `FETTLE_SCAN_ROOT=D:\Code cargo test -p fettle real_scan -- --ignored --nocapture`.
+
+| Date | Build | Time | Found |
+| --- | --- | --- | --- |
+| 2026-12-07 | debug | 124.8 s | 15.5 GB |
+| 2026-12-07 | release, LTO off | **28.8 s** | 15.5 GB |
+
+Notes:
+
+- The scan runs on its own rayon pool with cores minus 1 threads at below normal priority, and can be cancelled from the UI.
+- Most of the time goes to sizing node_modules folders, which hold hundreds of thousands of small files. The release run also had a warm file cache from the debug run, so a cold first scan will be slower.
+- `cargo test --release` with full LTO crashed rustc while compiling the `windows` crate (STATUS_STACK_BUFFER_OVERRUN). The timing run passed `--config profile.release.lto=false`. LTO changes exe size, not the speed of a file walk.

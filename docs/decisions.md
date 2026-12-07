@@ -29,3 +29,20 @@ Small calls made while building, so they are not asked twice.
 - **Charge limit reads on request.** Reading the Dell setting needs admin, so the Battery screen reads it only when the user opens the charge limit card's "Read from BIOS". No UAC prompt at startup.
 - **Dell write rules from the live BIOS.** Bounds come from the BIOS itself (50 to 100 on this laptop) plus Dell's documented 5 point gap. Start and stop are written in the order that never breaks the gap, then the mode, then everything is read back.
 - **Helper pipe.** One pipe per user (`\.\pipe\fettle-helper-v1-<SID>`), DACL for that SID only, remote clients rejected, first instance only. The app checks that the pipe's server process is the `fettle-helper.exe` next to it before sending anything, and connects with identification-only impersonation.
+
+## 2026-12-07, M3
+
+- **The UI sends item ids, never paths.** A scan keeps a plan per item in Rust (folder it was found in, expected shape, exact targets). Cleaning looks ids up in the last scan, so nothing the webview sends can name a path.
+- **Every target is checked twice**, at scan time and right before it goes: plain local drive path, strictly inside the folder it was found in, not inside Windows, Program Files or ProgramData, not containing the user profile, AppData or TEMP, no junction, symlink or placeholder anywhere from that folder down to the target, and the right shape (a `node_modules` folder, a `.save` file, or a plain file). A folder swapped for a junction after the scan is refused; there is a test for exactly that.
+- **Cleanup folders.** Project folders and custom rule folders cannot be a whole drive, a system folder, or a folder that contains the user profile. Such a folder shows as "Skipped" with the reason instead of being scanned.
+- **node_modules activity** is the newest change to the project's own files, ignoring dependencies, build output and dot folders, looked at up to 5 levels and 20,000 entries deep. Active projects are listed as "Active, kept" and cannot be selected.
+- **Ren'Py.** Only `.save` files in `%APPDATA%\RenPy\<game>` that are older than the "old" setting, and never the newest save of a game. `persistent` and everything else stay. Ren'Py saves always go to the Recycle Bin, even with permanent delete on.
+- **Screenshots** come from the Screenshots known folder, so a OneDrive redirect is followed. Top level only, image files only. Deleting from a OneDrive folder also deletes in OneDrive (into its own recycle bin), which is what you get from Explorer too.
+- **Custom rules delete files only**, never folders, recursively below the rule's folder, filtered by age and optional wildcards (`*.exe, *.msi`). Empty means all files.
+- **Placeholders are skipped.** Files with a reparse point (cloud only OneDrive files and similar) are not offered: they take no local space and the delete check would refuse them.
+- **Permanent delete asks twice.** With the Recycle Bin off, the button says "Delete N for good" and needs a second click.
+- **Undo** restores the last cleanup from the Recycle Bin by original path and deletion time, using the `trash` crate (it shares our `windows` 0.62, so the cost is small). After an undo the screen rescans.
+- **Scans run on a pool with one thread less than the CPU count at below normal priority**, built per scan and dropped after, so the tray agent keeps no idle worker threads. The Cleaner tab scans on first visit, not at startup.
+- **"Ask before each project"** means node_modules items start unselected.
+- **Weekly reminder** fires on Sunday from 9:00 local time, once per Sunday (date kept in `%APPDATA%\fettle\reminder.txt`), and only when more than 1 GB is waiting.
+- **Folder picker** is the native Windows dialog (`IFileOpenDialog`) instead of tauri-plugin-dialog, for the same reason as the toasts: one plugin less.
