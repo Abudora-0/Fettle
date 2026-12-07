@@ -13,7 +13,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
-use tauri::{AppHandle, Manager, RunEvent, State, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WindowEvent};
 
 use battery::limit::{Machine, Support};
 use config::Config;
@@ -65,6 +65,53 @@ async fn battery_history() -> Result<battery::history::Summary, String> {
 #[tauri::command]
 async fn drives_report() -> Result<drives::DrivesReport, String> {
     blocking(drives::report).await
+}
+
+/// Reads SMART through the helper, which asks for administrator rights once.
+#[tauri::command]
+async fn drives_read_smart(app: AppHandle) -> Result<drives::DrivesReport, String> {
+    blocking(move || {
+        drives::read_smart(true)?;
+        let report = drives::report();
+        // The owner is looking at the screen, so this only records the status, no toast.
+        drives::watch::remember(&report);
+        let _ = app.emit("drives-changed", ());
+        Ok(report)
+    })
+    .await?
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ReadTestProgress {
+    disk_number: u32,
+    done: u32,
+    total: u32,
+}
+
+#[tauri::command]
+async fn drives_read_test(app: AppHandle, disk_number: u32) -> Result<drives::readtest::Outcome, String> {
+    blocking(move || {
+        let size = drives::storage_wmi::physical_disks()
+            .map_err(|e| e.to_string())?
+            .into_iter()
+            .find(|d| d.disk_number == disk_number)
+            .and_then(|d| d.size_bytes)
+            .ok_or("This drive is gone.")?;
+        let total = drives::readtest::SPOTS;
+        let outcome = drives::readtest::run(disk_number, size, |done| {
+            let _ = app.emit("drives-read-test", ReadTestProgress { disk_number, done, total });
+        })?;
+        drives::watch::remember(&drives::report());
+        let _ = app.emit("drives-changed", ());
+        Ok(outcome)
+    })
+    .await?
+}
+
+#[tauri::command]
+fn drives_read_test_cancel() {
+    drives::readtest::cancel();
 }
 
 #[derive(Serialize)]
@@ -158,6 +205,9 @@ pub fn run() {
             battery_snapshot,
             battery_history,
             drives_report,
+            drives_read_smart,
+            drives_read_test,
+            drives_read_test_cancel,
             system_info,
             charge_limit_get,
             charge_limit_set,
@@ -178,6 +228,7 @@ pub fn run() {
             tray::create(app.handle())?;
             let _ = notify::register();
             battery::monitor::start(app.handle());
+            drives::watch::start(app.handle());
             // Started by hand: show the window. Started by autostart: stay in the tray.
             if !std::env::args().any(|a| a == "--tray") {
                 window::open_main(app.handle(), None)?;

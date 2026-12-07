@@ -8,6 +8,7 @@ use wmi::WMIConnection;
 struct PhysicalDiskRow {
     device_id: String,
     friendly_name: Option<String>,
+    serial_number: Option<String>,
     media_type: Option<u16>,
     bus_type: Option<u16>,
     health_status: Option<u16>,
@@ -33,6 +34,8 @@ struct ReliabilityRow {
 pub struct PhysicalDisk {
     pub disk_number: u32,
     pub name: String,
+    #[serde(skip)]
+    pub serial: String,
     pub media: &'static str,
     pub bus: &'static str,
     /// Windows' own verdict: Healthy, Warning, Unhealthy or Unknown.
@@ -51,6 +54,13 @@ pub struct Reliability {
     pub power_on_hours: Option<u32>,
     pub read_errors_uncorrected: Option<u64>,
     pub write_errors_uncorrected: Option<u64>,
+}
+
+impl PhysicalDisk {
+    /// Stable name for remembering a drive across restarts and replugs.
+    pub fn key(&self) -> String {
+        if self.serial.is_empty() { self.name.clone() } else { format!("{} {}", self.name, self.serial) }
+    }
 }
 
 pub fn physical_disks() -> wmi::WMIResult<Vec<PhysicalDisk>> {
@@ -74,6 +84,7 @@ pub fn physical_disks() -> wmi::WMIResult<Vec<PhysicalDisk>> {
             Some(PhysicalDisk {
                 disk_number,
                 name: d.friendly_name.unwrap_or_default().trim().to_string(),
+                serial: d.serial_number.unwrap_or_default().trim().to_string(),
                 media: media_name(d.media_type.unwrap_or(0)),
                 bus: bus_name(d.bus_type.unwrap_or(0)),
                 os_health: health_name(d.health_status.unwrap_or(3)),
