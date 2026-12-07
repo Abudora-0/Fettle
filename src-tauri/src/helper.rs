@@ -42,9 +42,19 @@ fn failed(e: impl std::fmt::Display) -> HelperError {
 
 /// Sends one command and waits for its answer. Blocking: call it off the UI thread.
 pub fn request(command: Command) -> Result<Payload, HelperError> {
+    send(command, true)?.ok_or_else(|| failed("the helper did not start"))
+}
+
+/// Like `request`, but never starts the helper, so it never shows a UAC prompt.
+/// None when the helper is not running.
+pub fn request_if_running(command: Command) -> Option<Result<Payload, HelperError>> {
+    send(command, false).transpose()
+}
+
+fn send(command: Command, launch: bool) -> Result<Option<Payload>, HelperError> {
     let _one_at_a_time = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let sid = user_sid()?;
-    let pipe = connect(sid)?;
+    let Some(pipe) = connect(sid, launch)? else { return Ok(None) };
     verify_server(&pipe)?;
 
     let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
@@ -58,7 +68,7 @@ pub fn request(command: Command) -> Result<Payload, HelperError> {
     if response.id != id {
         return Err(failed("the helper answered a different request"));
     }
-    response.result
+    response.result.map(Some)
 }
 
 fn user_sid() -> Result<&'static str, HelperError> {
@@ -123,17 +133,18 @@ fn open_pipe(name: &HSTRING) -> Result<File, Open> {
     }
 }
 
-fn connect(sid: &str) -> Result<File, HelperError> {
+fn connect(sid: &str, may_launch: bool) -> Result<Option<File>, HelperError> {
     let name = HSTRING::from(fettle_proto::pipe_name(sid));
     let deadline = Instant::now() + START_TIMEOUT;
     let mut started: Option<OwnedHandle> = None;
     loop {
         match open_pipe(&name) {
-            Ok(file) => return Ok(file),
+            Ok(file) => return Ok(Some(file)),
             Err(Open::Failed(e)) => return Err(failed(format!("cannot open the helper pipe: {e}"))),
             Err(Open::Busy) => unsafe {
                 let _ = WaitNamedPipeW(&name, 2000);
             },
+            Err(Open::Missing) if !may_launch => return Ok(None),
             Err(Open::Missing) => match &started {
                 None => started = Some(launch(sid)?),
                 Some(process) if has_exited(process) => {
