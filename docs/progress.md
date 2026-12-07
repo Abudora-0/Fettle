@@ -32,8 +32,28 @@ Compared side by side in a 1280 wide viewport.
 - Space: tiles come from a squarified layout, so their arrangement differs from the hand drawn columns while sizes match.
 - Notifications screen: these are Windows toasts (M2). Windows draws them, so colors and the top stripe cannot match.
 
-## Next: M2 battery
+## M2 battery (done)
 
-- Daily history in `%APPDATA%\fettle\history.json` (24 months), wear per month.
-- Power change events plus the 30 s timer, alerts with hysteresis, snooze, pause from the tray.
-- Helper pipe server with ACL, `ChargeLimitGet` and `ChargeLimitSet` for Dell, after the elevated probe confirms `PrimaryBattChargeCfg`.
+- `fettle-helper.exe --serve --client-sid <SID>`: named pipe `\.\pipeettle-helper-v1-<SID>`, DACL for that user only, remote clients rejected, first instance only, JSON lines with a version, 16 KiB line cap, whitelist of commands, exits after 60 s idle. Tested by hand: ping answers, unknown commands and extra fields are rejected, a second server and a malformed SID refuse to start.
+- The app starts the helper through UAC only when the user asks to read or apply the charge limit, and checks that the pipe belongs to the `fettle-helper.exe` next to it before sending anything.
+- Dell charge limit: reads mode, start and stop with their live bounds; writes in a safe order and reads back. Elevated probe results in `docs/dell-spike.md`.
+- Daily capacity history in `%APPDATA%ettle\history.json`, 24 months, monthly chart, wear per month after 30 days, and a pill when firmware rewrote the design capacity.
+- Charge alerts: upper while charging, lower on battery, optional full; one toast per crossing with 2 point hysteresis; Snooze 10 min from the toast; pause for 1 hour from the tray (the menu item turns into "Resume alerts").
+- Toasts through WinRT with fettle's own AppUserModelID, replacing tauri-plugin-notification.
+- Battery screen: real history chart, draggable alert range (also keyboard), charge limit card with Off and Stop at N%, steppers for stop and start, Apply.
+
+### Checked
+
+- `cargo clippy --workspace --all-targets -D warnings`, `cargo test --workspace` (43 tests), typecheck, lint, dash check: pass.
+- Tray agent in debug: 2.7 MB private, history sample written on start.
+- A real toast was shown once through `cargo test -p fettle real_toast -- --ignored`.
+- Not done by me: answering the UAC prompt and writing the BIOS. That needs the owner (see below).
+
+### Differences from the design reference
+
+- Charge limit card: the button says "Read from BIOS" instead of "Set up helper", since the helper needs no install step. After reading, start and stop steppers appear under the Off / Stop at toggle; the design shows the toggle only, because Lenovo has a single fixed limit.
+- The alert range thumbs can be dragged; the design draws them static.
+
+## Next: M3 cleaner
+
+- Scanners for node_modules (inactive projects), Ren'Py saves, old screenshots, custom folders; dry run, Recycle Bin, safety blocklist, reparse points never followed, action log and undo.
