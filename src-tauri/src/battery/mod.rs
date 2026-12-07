@@ -1,3 +1,4 @@
+pub mod history;
 pub mod ioctl;
 pub mod limit;
 pub mod wmi;

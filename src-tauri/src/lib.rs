@@ -55,6 +55,11 @@ async fn battery_snapshot() -> Result<battery::BatterySnapshot, String> {
 }
 
 #[tauri::command]
+async fn battery_history() -> Result<battery::history::Summary, String> {
+    blocking(|| battery::history::load().summary()).await
+}
+
+#[tauri::command]
 async fn drives_report() -> Result<drives::DrivesReport, String> {
     blocking(drives::report).await
 }
@@ -147,6 +152,7 @@ pub fn run() {
         .manage(AppState::new(cfg))
         .invoke_handler(tauri::generate_handler![
             battery_snapshot,
+            battery_history,
             drives_report,
             system_info,
             charge_limit_get,
