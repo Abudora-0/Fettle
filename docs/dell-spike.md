@@ -34,21 +34,29 @@ Findings worth knowing:
 | `root\dcim\sysman\wmisecurity` `PasswordObject` | Access denied for a normal user |
 | Dell Command Configure `cctk.exe` | **not installed** |
 
-Conclusion: the BIOS WMI path exists on this laptop and needs the elevated helper, as planned. The card shows "Dell BIOS" and "Set up helper".
+Conclusion: the BIOS WMI path exists on this laptop and needs the elevated helper, as planned.
 
-Still to verify on the real machine (needs one elevated run, see below):
+### Elevated probe (2026-12-07)
 
-1. Whether `PrimaryBattChargeCfg` is listed and what its current value and possible values are.
-2. Whether custom ranges are start 50 to 95 and stop 55 to 100 (the code validates these ranges in `battery/limit/dell.rs`).
-3. Whether a BIOS admin password is set, which would block writes.
+`fettle-helper.exe --probe-dell` from an elevated terminal reported:
 
-To get those answers, run once from an elevated terminal:
+| Attribute | Current | Allowed |
+| --- | --- | --- |
+| `PrimaryBattChargeCfg` | **Custom** | Adaptive, Standard, Express, PrimAcUse, Custom |
+| `CustomChargeStart` | **50** | 50 to 100 |
+| `CustomChargeStop` | **85** | 50 to 100 |
+| `AdvBatteryChargeCfg` | Disabled | Disabled, Enabled |
+| `PeakShiftBatteryThreshold` | 0 | 15 to 100 |
+| Admin, System, Hdd0 passwords | not set | |
 
-```
-target\debug\fettle-helper.exe --probe-dell
-```
+What this means:
 
-It only reads. The output goes into this file and the Dell provider gets finalised in M2.
+1. The BIOS already holds the battery between 50% and 85%. fettle shows this as the current limit.
+2. Start and stop are two separate integer attributes, not one `Custom:50-85` string as `cctk` takes it. The helper writes them one by one.
+3. The firmware reports both bounds as 50 to 100. Dell's documentation also requires stop to be at least 5 above start, so the helper keeps that rule on top of the live bounds.
+4. No BIOS admin password, so writes need no password. If one gets set later, the helper reports it instead of trying.
+
+Write order (in `crates/fettle-helper/src/dell.rs`, `plan_writes`): when raising the range, stop is written first; when lowering, start first. That way the BIOS never sees start and stop closer than 5. The mode is switched to Custom last. After writing, the helper reads everything back and fails loudly if the values differ.
 
 ## Drives
 
