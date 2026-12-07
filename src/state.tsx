@@ -38,7 +38,8 @@ const DRIVES_MS = 30 * 60_000;
 export function DataProvider({ children }: { children: ReactNode }) {
   const snapshot = usePoll(api.battery, BATTERY_MS, "battery-changed");
   const history = usePoll(api.history, null, "battery-changed");
-  const report = usePoll(api.drives, DRIVES_MS);
+  // Rust emits drives-changed after a SMART read, a read test and each background check.
+  const report = usePoll(api.drives, DRIVES_MS, "drives-changed");
   const system = usePoll(api.system, null);
   const [config, setConfig] = useState<Config>(mock.config);
 

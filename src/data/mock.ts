@@ -1,5 +1,5 @@
 // Mock data matching the design reference. Used in the browser preview and for
-// modules whose backend is not built yet (cleaner, space map, SMART table).
+// modules whose backend is not built yet (space map).
 
 import type {
   BatteryHistory,
@@ -9,7 +9,9 @@ import type {
   CleanItem,
   CleanResult,
   Config,
+  DiskHealth,
   DrivesReport,
+  ReadTestOutcome,
   ScanReport,
   SystemInfo,
 } from "../lib/types";
@@ -33,25 +35,88 @@ export const batterySnapshot: BatterySnapshot = {
   deviceName: "Primary",
 };
 
-export const drivesReport: DrivesReport = {
-  volumes: [
-    { letter: "C", label: "", fileSystem: "NTFS", totalBytes: 476 * GiB, freeBytes: 64 * GiB, removable: false, diskNumber: 0 },
-    { letter: "D", label: "Data", fileSystem: "NTFS", totalBytes: 931 * GiB, freeBytes: 320 * GiB, removable: false, diskNumber: 1 },
-    { letter: "E", label: "Backup", fileSystem: "NTFS", totalBytes: 1843 * GiB, freeBytes: 717 * GiB, removable: true, diskNumber: 2 },
-  ],
-  disks: [
-    {
-      diskNumber: 0, name: "Samsung 980 NVMe", media: "SSD", bus: "NVMe", osHealth: "Healthy", sizeBytes: 512e9,
-      reliability: { temperatureC: 41, temperatureMaxC: 58, wearPct: 4, powerOnHours: 6210, readErrorsUncorrected: 0, writeErrorsUncorrected: 0 },
-    },
-    {
-      diskNumber: 1, name: "Seagate Barracuda HDD", media: "HDD", bus: "SATA", osHealth: "Healthy", sizeBytes: 1e12,
-      reliability: { temperatureC: 47, temperatureMaxC: 53, wearPct: null, powerOnHours: 18420, readErrorsUncorrected: 0, writeErrorsUncorrected: 0 },
-    },
-    { diskNumber: 2, name: "WD Elements USB", media: "HDD", bus: "USB", osHealth: "Unknown", sizeBytes: 2e12, reliability: null },
-  ],
-  disksError: null,
-};
+const mockCheckedAt = Math.floor(Date.now() / 1000) - 240;
+let mockReadTest: ReadTestOutcome | null = null;
+let mockTestCancelled = false;
+
+function health(h: Partial<DiskHealth>): DiskHealth {
+  return {
+    status: "healthy",
+    reason: null,
+    short: null,
+    tag: null,
+    temperatureC: null,
+    powerOnHours: null,
+    reallocated: null,
+    pending: null,
+    wearPct: null,
+    smart: null,
+    smartError: null,
+    readTest: null,
+    ...h,
+  };
+}
+
+export function drivesReport(): DrivesReport {
+  return {
+    volumes: [
+      { letter: "C", label: "", fileSystem: "NTFS", totalBytes: 476 * GiB, freeBytes: 64 * GiB, removable: false, diskNumber: 0 },
+      { letter: "D", label: "Data", fileSystem: "NTFS", totalBytes: 931 * GiB, freeBytes: 320 * GiB, removable: false, diskNumber: 1 },
+      { letter: "E", label: "Backup", fileSystem: "NTFS", totalBytes: 1843 * GiB, freeBytes: 717 * GiB, removable: true, diskNumber: 2 },
+    ],
+    disks: [
+      {
+        diskNumber: 0, name: "Samsung 980 NVMe", media: "SSD", bus: "NVMe", osHealth: "Healthy", sizeBytes: 512e9,
+        reliability: { temperatureC: 41, temperatureMaxC: 58, wearPct: 4, powerOnHours: 6210, readErrorsUncorrected: 0, writeErrorsUncorrected: 0 },
+        health: health({ temperatureC: 41, powerOnHours: 6210, wearPct: 4 }),
+      },
+      {
+        diskNumber: 1, name: "Seagate Barracuda HDD", media: "HDD", bus: "SATA", osHealth: "Healthy", sizeBytes: 1e12,
+        reliability: null,
+        health: health({
+          status: "warning",
+          reason: "8 sectors are waiting to be moved to spare space. That often comes before a failure. Copy anything important to another drive this week.",
+          short: "8 sectors are waiting to be moved. Copy important files off this drive soon.",
+          tag: "has sectors waiting",
+          temperatureC: 47,
+          powerOnHours: 18420,
+          reallocated: 24,
+          pending: 8,
+          smart: {
+            checkedAt: mockCheckedAt,
+            rows: [
+              { id: "05", name: "Reallocated sectors", value: 96, worst: 96, limit: 36, raw: "24", flagged: true },
+              { id: "09", name: "Power-on hours", value: 79, worst: 79, limit: 0, raw: "18,420", flagged: false },
+              { id: "0C", name: "Power cycles", value: 98, worst: 98, limit: 20, raw: "2,211", flagged: false },
+              { id: "BB", name: "Reported uncorrectable", value: 100, worst: 100, limit: 0, raw: "0", flagged: false },
+              { id: "BE", name: "Airflow temperature", value: 53, worst: 48, limit: 45, raw: "47", flagged: false },
+              { id: "C5", name: "Current pending sectors", value: 99, worst: 99, limit: 0, raw: "8", flagged: true },
+              { id: "C6", name: "Offline uncorrectable", value: 100, worst: 100, limit: 0, raw: "0", flagged: false },
+            ],
+          },
+        }),
+      },
+      {
+        diskNumber: 2, name: "WD Elements USB", media: "HDD", bus: "USB", osHealth: "Unknown", sizeBytes: 2e12, reliability: null,
+        health: health({ status: "nodata", smartError: "this drive does not pass SMART data through", readTest: mockReadTest }),
+      },
+    ],
+    disksError: null,
+  };
+}
+
+/** Preview only: pretends to read the drive for a few seconds. */
+export async function readTest(diskNumber: number): Promise<ReadTestOutcome> {
+  mockTestCancelled = false;
+  await new Promise((r) => setTimeout(r, 2500));
+  const outcome = { samples: mockTestCancelled ? 40 : 128, unreadable: 0, mbPerSec: 112.4, slowestMs: 61, cancelled: mockTestCancelled, finishedAt: Math.floor(Date.now() / 1000) };
+  if (diskNumber === 2) mockReadTest = outcome;
+  return outcome;
+}
+
+export function cancelReadTest() {
+  mockTestCancelled = true;
+}
 
 export const systemInfo: SystemInfo = {
   machine: { manufacturer: "Dell Inc.", model: "Latitude 3500" },
@@ -101,34 +166,6 @@ export const chargeLimit: ChargeLimitInfo = {
   startBounds: [50, 100],
   stopBounds: [50, 100],
   minGap: 5,
-};
-
-export interface SmartRow {
-  id: string;
-  name: string;
-  value: number;
-  worst: number;
-  limit: number;
-  raw: string;
-  flagged: boolean;
-}
-
-/** SMART table for the HDD in the design. Real values arrive through the helper in M4. */
-export const smartByDisk: Record<number, { rows: SmartRow[]; reallocated: number; pending: number; checked: string }> = {
-  1: {
-    reallocated: 24,
-    pending: 8,
-    checked: "4 min ago",
-    rows: [
-      { id: "05", name: "Reallocated sectors", value: 96, worst: 96, limit: 36, raw: "24", flagged: true },
-      { id: "09", name: "Power-on hours", value: 79, worst: 79, limit: 0, raw: "18420", flagged: false },
-      { id: "0C", name: "Power cycles", value: 98, worst: 98, limit: 20, raw: "2,211", flagged: false },
-      { id: "BB", name: "Reported uncorrectable", value: 100, worst: 100, limit: 0, raw: "0", flagged: false },
-      { id: "BE", name: "Airflow temperature", value: 53, worst: 48, limit: 45, raw: "47", flagged: false },
-      { id: "C5", name: "Current pending sectors", value: 99, worst: 99, limit: 0, raw: "8", flagged: true },
-      { id: "C6", name: "Offline uncorrectable", value: 100, worst: 100, limit: 0, raw: "0", flagged: false },
-    ],
-  },
 };
 
 const MB = 1024 ** 2;

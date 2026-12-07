@@ -7,6 +7,7 @@ import type {
   CleanResult,
   Config,
   DrivesReport,
+  ReadTestOutcome,
   ScanReport,
   SystemInfo,
   Tab,
@@ -32,7 +33,11 @@ export const api = {
   chargeLimitGet: () => call<ChargeLimitInfo>("charge_limit_get", () => mock.chargeLimit),
   chargeLimitSet: (limit: ChargeLimit) =>
     call<ChargeLimitInfo>("charge_limit_set", () => ({ ...mock.chargeLimit, limit }), { limit }),
-  drives: () => call<DrivesReport>("drives_report", () => mock.drivesReport),
+  drives: () => call<DrivesReport>("drives_report", () => mock.drivesReport()),
+  drivesReadSmart: () => call<DrivesReport>("drives_read_smart", () => mockDelay(mock.drivesReport(), 700)),
+  drivesReadTest: (diskNumber: number) =>
+    call<ReadTestOutcome>("drives_read_test", () => mock.readTest(diskNumber), { diskNumber }),
+  drivesReadTestCancel: () => call<void>("drives_read_test_cancel", () => mock.cancelReadTest()),
   system: () => call<SystemInfo>("system_info", () => mock.systemInfo),
   config: () => call<Config>("get_config", () => mock.config),
   setConfig: (config: Config) => call<void>("set_config", () => undefined, { config }),

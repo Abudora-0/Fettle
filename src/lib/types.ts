@@ -34,6 +34,52 @@ export interface PhysicalDisk {
   osHealth: "Healthy" | "Warning" | "Unhealthy" | "Unknown";
   sizeBytes: number | null;
   reliability: Reliability | null;
+  health: DiskHealth;
+}
+
+/** Verdict and numbers worked out in Rust from Windows, SMART and the read test. */
+export interface DiskHealth {
+  status: DriveStatus;
+  /** One or two sentences for the drive screen. */
+  reason: string | null;
+  /** One sentence, as in the toast. */
+  short: string | null;
+  /** A few words after the drive letter, for the flyout. */
+  tag: string | null;
+  temperatureC: number | null;
+  powerOnHours: number | null;
+  reallocated: number | null;
+  pending: number | null;
+  wearPct: number | null;
+  smart: { rows: SmartRow[]; checkedAt: number } | null;
+  smartError: string | null;
+  readTest: ReadTestOutcome | null;
+}
+
+export interface SmartRow {
+  /** Two hex digits, "05". */
+  id: string;
+  name: string;
+  value: number | null;
+  worst: number | null;
+  limit: number | null;
+  raw: string;
+  flagged: boolean;
+}
+
+export interface ReadTestOutcome {
+  samples: number;
+  unreadable: number;
+  mbPerSec: number | null;
+  slowestMs: number;
+  cancelled: boolean;
+  finishedAt: number;
+}
+
+export interface ReadTestProgress {
+  diskNumber: number;
+  done: number;
+  total: number;
 }
 
 export interface Volume {

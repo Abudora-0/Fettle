@@ -1,7 +1,10 @@
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
+import { listen } from "@tauri-apps/api/event";
 import { useData } from "../state";
+import { api, inTauri } from "../lib/api";
 import { hoursAsAge, size, thousands } from "../lib/format";
 import type { DriveView } from "../data/model";
+import type { ReadTestOutcome, ReadTestProgress } from "../lib/types";
 import { Bar, DriveStatusMark, Eyebrow } from "../components/ui";
 import { Disk, Refresh, WarningMark } from "../components/icons";
 
@@ -24,17 +27,7 @@ export function Drives() {
         {drives.map((d) => (
           <DriveCard key={d.letter} d={d} active={d === current} onPick={() => setPicked(d.letter)} />
         ))}
-        {noData && (
-          <div className="tile" style={{ fontSize: 13.5, lineHeight: 1.5 }}>
-            {noData.letter} {noData.removable ? "is a USB drive and its box" : "does not"} pass health data through. fettle can still
-            run a read test.
-            <div style={{ marginTop: 10 }}>
-              <button type="button" className="btn" style={{ height: 42, "--btn-fg": "var(--sky)" } as CSSProperties}>
-                Run read test
-              </button>
-            </div>
-          </div>
-        )}
+        {noData && <ReadTest d={noData} />}
       </div>
       {current && <DriveDetail d={current} />}
     </>
@@ -84,17 +77,47 @@ function usedOf(d: DriveView): string {
 function DriveDetail({ d }: { d: DriveView }) {
   const warn = d.status === "warning" || d.status === "failing";
   const temp = d.temperatureC;
+  const [checking, setChecking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const recheck = async () => {
+    setChecking(true);
+    setError(null);
+    try {
+      await api.drivesReadSmart();
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  // Not read yet: say how to get it. Read but absent: the drive does not report it.
+  const missing = d.smart ? "not reported" : "press Recheck";
+  const sectorTiles = d.reallocated != null || d.pending != null || d.wearPct == null;
   return (
     <div className="stack" style={{ flex: "1.5 1 520px", gap: 14 }}>
       <div className="card-head" style={{ gap: 12 }}>
         <h2 className="b" style={{ fontSize: 30, fontWeight: 800, letterSpacing: "-.02em", margin: 0 }}>
           {d.letter} {d.model} <span style={{ fontWeight: 600 }}>{d.sizeLabel}</span>
         </h2>
-        <button type="button" className="btn sm" style={{ "--btn-fg": "var(--sky)" } as CSSProperties}>
+        <button
+          type="button"
+          className="btn sm"
+          style={{ "--btn-fg": "var(--sky)" } as CSSProperties}
+          onClick={recheck}
+          disabled={checking}
+          title="Reads SMART through the helper. Windows asks for permission once."
+        >
           <Refresh color="var(--sky)" />
-          Recheck
+          {checking ? "Checking..." : "Recheck"}
         </button>
       </div>
+      {error && (
+        <div className="m" role="status" style={{ fontSize: 12.5, marginTop: -6 }}>
+          Could not read SMART: {error}
+        </div>
+      )}
 
       {warn && d.reason && (
         <div className="alert-box" role="alert">
@@ -111,21 +134,42 @@ function DriveDetail({ d }: { d: DriveView }) {
       )}
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
-        <Stat label="Temperature" value={temp != null ? `${temp}°C` : "n/a"} note={temp == null ? "not reported" : temp > 60 ? "Too hot" : temp > 45 ? "Warm, still fine" : "Cool"} bad={temp != null && temp > 60} />
+        <Stat
+          label="Temperature"
+          value={temp != null ? `${temp}°C` : "n/a"}
+          note={temp == null ? missing : temp > 60 ? "Too hot" : temp > 45 ? "Warm, still fine" : "Cool"}
+          bad={temp != null && temp > 60}
+        />
         <Stat
           label="Power-on"
           value={d.powerOnHours != null ? `${thousands(d.powerOnHours)} h` : "n/a"}
-          note={d.powerOnHours != null ? hoursAsAge(d.powerOnHours) : "needs the helper"}
+          note={d.powerOnHours != null ? hoursAsAge(d.powerOnHours) : missing}
         />
-        <Stat label="Reallocated" value={d.reallocated != null ? String(d.reallocated) : "n/a"} note={d.reallocated != null ? "sectors moved" : "needs the helper"} bad={!!d.reallocated} />
-        <Stat label="Pending" value={d.pending != null ? String(d.pending) : "n/a"} note={d.pending != null ? "sectors waiting" : "needs the helper"} bad={!!d.pending} />
+        {sectorTiles ? (
+          <>
+            <Stat
+              label="Reallocated"
+              value={d.reallocated != null ? String(d.reallocated) : "n/a"}
+              note={d.reallocated != null ? "sectors moved" : missing}
+              bad={!!d.reallocated}
+            />
+            <Stat
+              label="Pending"
+              value={d.pending != null ? String(d.pending) : "n/a"}
+              note={d.pending != null ? "sectors waiting" : missing}
+              bad={!!d.pending}
+            />
+          </>
+        ) : (
+          <Stat label="Wear" value={`${d.wearPct}%`} note="of rated writes used" bad={(d.wearPct ?? 0) > 90} />
+        )}
       </div>
 
       <div className="smart">
         <div className="card-head" style={{ padding: "0 4px 8px" }}>
           <Eyebrow>SMART attributes</Eyebrow>
           <span className="m" style={{ fontSize: 11 }}>
-            {d.smart ? `read through the helper · checked ${d.smart.checked}` : "read through the helper"}
+            {d.smart ? `read through the helper · checked ${ago(d.smart.checkedAt)}` : "read through the helper"}
           </span>
         </div>
         {d.smart ? (
@@ -154,9 +198,9 @@ function DriveDetail({ d }: { d: DriveView }) {
                       {r.name}
                       {r.flagged && <span className="sr-only"> (flagged)</span>}
                     </td>
-                    <td className="num">{r.value}</td>
-                    <td className="num">{r.worst}</td>
-                    <td className="num">{r.limit}</td>
+                    <td className="num">{r.value ?? ""}</td>
+                    <td className="num">{r.worst ?? ""}</td>
+                    <td className="num">{r.limit ?? ""}</td>
                     <td className="num">{r.raw}</td>
                   </tr>
                 ))}
@@ -165,9 +209,11 @@ function DriveDetail({ d }: { d: DriveView }) {
           </div>
         ) : (
           <div style={{ fontSize: 14, lineHeight: 1.5, padding: "6px 4px 12px" }}>
-            {d.status === "nodata"
-              ? "This drive does not pass SMART data through."
-              : "The full attribute table needs the helper, which asks Windows for permission once."}
+            {d.smartError
+              ? d.status === "nodata"
+                ? "This drive does not pass SMART data through."
+                : `The drive did not answer: ${d.smartError}.`
+              : "Press Recheck to read the full attribute table through the helper. Windows asks for permission once."}
           </div>
         )}
       </div>
@@ -181,6 +227,104 @@ function Stat({ label, value, note, bad }: { label: string; value: string; note:
       <div className="m" style={{ fontSize: 10.5, letterSpacing: ".1em", textTransform: "uppercase" }}>{label}</div>
       <div className="b stat-value" style={bad ? { color: "var(--rose)" } : undefined}>{value}</div>
       <div style={{ fontSize: 13, marginTop: 6 }}>{note}</div>
+    </div>
+  );
+}
+
+function ago(unixSecs: number): string {
+  const mins = Math.max(0, Math.round((Date.now() / 1000 - unixSecs) / 60));
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins} min ago`;
+  const hours = Math.round(mins / 60);
+  return hours < 24 ? `${hours} h ago` : `${Math.round(hours / 24)} d ago`;
+}
+
+function ReadTest({ d }: { d: DriveView }) {
+  const [done, setDone] = useState<number | null>(null);
+  const [total, setTotal] = useState(128);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<ReadTestOutcome | null>(null);
+  const running = done != null;
+  const last = result ?? d.readTest;
+
+  useEffect(() => {
+    if (!inTauri) return;
+    const off = listen<ReadTestProgress>("drives-read-test", (e) => {
+      if (e.payload.diskNumber !== d.diskNumber) return;
+      setDone(e.payload.done);
+      setTotal(e.payload.total);
+    });
+    return () => void off.then((f) => f());
+  }, [d.diskNumber]);
+
+  const start = async () => {
+    if (d.diskNumber == null) return;
+    setDone(0);
+    setError(null);
+    try {
+      setResult(await api.drivesReadTest(d.diskNumber));
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setDone(null);
+    }
+  };
+
+  return (
+    <div className="tile" style={{ fontSize: 13.5, lineHeight: 1.5 }}>
+      {d.letter} {d.removable ? "is a USB drive and its box does not" : "does not"} pass health data through. fettle can still
+      run a read test.
+      {running ? (
+        <div style={{ marginTop: 10 }} role="status">
+          <div className="m" style={{ fontSize: 12, marginBottom: 6 }}>
+            {inTauri ? `Reading spot ${done} of ${total}` : "Reading the drive..."}
+          </div>
+          <Bar pct={inTauri ? (done / total) * 100 : 50} fillBg="var(--sky)" label="Read test progress" />
+          <div style={{ marginTop: 10 }}>
+            <button type="button" className="btn sm" onClick={() => void api.drivesReadTestCancel()}>
+              Stop
+            </button>
+          </div>
+        </div>
+      ) : (
+        <>
+          {last && <ReadTestLine t={last} />}
+          {error && (
+            <div className="m" style={{ fontSize: 12.5, marginTop: 8 }}>
+              Could not run the read test: {error}
+            </div>
+          )}
+          <div style={{ marginTop: 10 }}>
+            <button
+              type="button"
+              className="btn"
+              style={{ height: 42, "--btn-fg": "var(--sky)" } as CSSProperties}
+              onClick={start}
+              title="Reads 128 spots across the drive. Nothing is written. Windows asks for permission once."
+            >
+              {last ? "Run again" : "Run read test"}
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function ReadTestLine({ t }: { t: ReadTestOutcome }) {
+  const speed = t.mbPerSec != null ? `, about ${Math.round(t.mbPerSec)} MB/s` : "";
+  let text: string;
+  if (t.unreadable > 0) text = `Could not read ${t.unreadable} of ${t.samples} spots. Copy anything important off this drive.`;
+  else if (t.cancelled) text = `Stopped after ${t.samples} spots, all read fine${speed}.`;
+  else text = `All ${t.samples} spots read fine${speed}. Checked ${ago(t.finishedAt)}.`;
+  return (
+    <div style={{ display: "flex", gap: 8, alignItems: "flex-start", marginTop: 10 }}>
+      {t.unreadable > 0 && (
+        <span style={{ flex: "none", marginTop: 2 }}>
+          <WarningMark size={14} />
+        </span>
+      )}
+      <span style={t.unreadable > 0 ? { color: "var(--rose)", fontWeight: 600 } : undefined}>{text}</span>
     </div>
   );
 }

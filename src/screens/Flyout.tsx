@@ -74,7 +74,7 @@ export function Flyout() {
           <Eyebrow>Drives</Eyebrow>
           <div className="b fly-num">{warned.length ? `${warned.length} warning${warned.length > 1 ? "s" : ""}` : "All good"}</div>
           <div style={{ fontSize: 13, lineHeight: 1.4 }}>
-            {warned.length ? `${warned[0].letter} needs a look` : "No drive needs attention"}
+            {warned.length ? `${warned[0].letter} ${warned[0].tag ?? "needs a look"}` : "No drive needs attention"}
           </div>
           <div style={{ marginTop: 6 }}>
             <button
