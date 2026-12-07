@@ -1,0 +1,113 @@
+import { useEffect, useState, type CSSProperties } from "react";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { listen } from "@tauri-apps/api/event";
+import { inTauri } from "./lib/api";
+import type { Tab } from "./lib/types";
+import { size } from "./lib/format";
+import { useData } from "./state";
+import { cleaner } from "./data/mock";
+import { Close, Gear, Logo, Maximize, Minimize } from "./components/icons";
+import { Overview } from "./screens/Overview";
+import { Battery } from "./screens/Battery";
+import { Cleaner } from "./screens/Cleaner";
+import { Drives } from "./screens/Drives";
+import { Space } from "./screens/Space";
+import { Settings } from "./screens/Settings";
+
+const TABS: { id: Tab; label: string; color: string }[] = [
+  { id: "overview", label: "Overview", color: "var(--lavender)" },
+  { id: "battery", label: "Battery", color: "var(--mint)" },
+  { id: "cleaner", label: "Cleaner", color: "var(--butter)" },
+  { id: "drives", label: "Drives", color: "var(--sky)" },
+  { id: "space", label: "Space", color: "var(--pink)" },
+  { id: "settings", label: "Settings", color: "var(--white)" },
+];
+
+function initialTab(): Tab {
+  const t = window.__FETTLE__?.tab;
+  return TABS.some((x) => x.id === t) ? (t as Tab) : "overview";
+}
+
+export function App() {
+  const [tab, setTab] = useState<Tab>(initialTab);
+
+  useEffect(() => {
+    if (!inTauri) return;
+    const off = listen<Tab>("navigate", (e) => setTab(e.payload));
+    return () => {
+      off.then((fn) => fn());
+    };
+  }, []);
+
+  const metrics = useTabMetrics();
+  const active = TABS.find((t) => t.id === tab)!;
+  const index = TABS.indexOf(active);
+
+  return (
+    <div className="shell">
+      <TopBar />
+      <nav className="tabs" aria-label="Sections">
+        {TABS.map((t, i) => (
+          <button
+            key={t.id}
+            type="button"
+            className={`tab${t.id === "settings" ? " settings" : ""}`}
+            aria-current={t.id === tab ? "page" : undefined}
+            style={{ "--tab": t.color, zIndex: TABS.length - 1 - i } as CSSProperties}
+            onClick={() => setTab(t.id)}
+          >
+            {t.id === "settings" && <Gear />}
+            {t.label}
+            {t.id !== tab && metrics[t.id] && <span className="metric">{metrics[t.id]}</span>}
+          </button>
+        ))}
+      </nav>
+      <main
+        className={`panel${index === 0 ? " first" : ""}${index === TABS.length - 1 ? " last" : ""}`}
+        style={{ "--panel": active.color } as CSSProperties}
+      >
+        {tab === "overview" && <Overview go={setTab} />}
+        {tab === "battery" && <Battery />}
+        {tab === "cleaner" && <Cleaner />}
+        {tab === "drives" && <Drives />}
+        {tab === "space" && <Space go={setTab} />}
+        {tab === "settings" && <Settings />}
+      </main>
+    </div>
+  );
+}
+
+function useTabMetrics(): Partial<Record<Tab, string>> {
+  const { battery, drives, report } = useData();
+  const warnings = drives?.filter((d) => d.status === "warning" || d.status === "failing").length ?? 0;
+  const system = report?.volumes.find((v) => v.letter === "C") ?? report?.volumes[0];
+  return {
+    battery: battery?.healthPct != null ? `${Math.round(battery.healthPct)}%` : undefined,
+    cleaner: size(cleaner.groups.filter((g) => g.checked).reduce((s, g) => s + g.bytes, 0)),
+    drives: drives ? (warnings ? `${warnings} warning${warnings > 1 ? "s" : ""}` : "all healthy") : undefined,
+    space: system ? `${size(system.freeBytes)} free` : undefined,
+  };
+}
+
+function TopBar() {
+  const win = inTauri ? getCurrentWindow() : null;
+  return (
+    <header className="topbar" data-tauri-drag-region>
+      <div className="brand">
+        <Logo />
+        <span className="wordmark">fettle</span>
+      </div>
+      <div className="win-controls">
+        <button type="button" className="win-btn" aria-label="Minimize" onClick={() => win?.minimize()}>
+          <Minimize />
+        </button>
+        <button type="button" className="win-btn" aria-label="Maximize" onClick={() => win?.toggleMaximize()}>
+          <Maximize />
+        </button>
+        <button type="button" className="win-btn" aria-label="Close to tray" onClick={() => win?.close()}>
+          <Close />
+        </button>
+      </div>
+    </header>
+  );
+}
