@@ -1,0 +1,91 @@
+// Shapes returned by the Rust commands. Keep in sync with src-tauri.
+
+export interface BatterySnapshot {
+  present: boolean;
+  percent: number | null;
+  onAc: boolean | null;
+  charging: boolean | null;
+  designedMwh: number | null;
+  fullChargeMwh: number | null;
+  remainingMwh: number | null;
+  healthPct: number | null;
+  wearPct: number | null;
+  cycleCount: number | null;
+  rateMw: number | null;
+  voltageMv: number | null;
+  manufacturer: string | null;
+  deviceName: string | null;
+}
+
+export interface Reliability {
+  temperatureC: number | null;
+  temperatureMaxC: number | null;
+  wearPct: number | null;
+  powerOnHours: number | null;
+  readErrorsUncorrected: number | null;
+  writeErrorsUncorrected: number | null;
+}
+
+export interface PhysicalDisk {
+  diskNumber: number;
+  name: string;
+  media: string;
+  bus: string;
+  osHealth: "Healthy" | "Warning" | "Unhealthy" | "Unknown";
+  sizeBytes: number | null;
+  reliability: Reliability | null;
+}
+
+export interface Volume {
+  letter: string;
+  label: string;
+  fileSystem: string;
+  totalBytes: number;
+  freeBytes: number;
+  removable: boolean;
+  diskNumber: number | null;
+}
+
+export interface DrivesReport {
+  volumes: Volume[];
+  disks: PhysicalDisk[];
+  disksError: string | null;
+}
+
+export type ChargeLimitSupport =
+  | { kind: "needsHelper"; vendor: string; method: string }
+  | { kind: "notSupported"; reason: string };
+
+export interface SystemInfo {
+  machine: { manufacturer: string; model: string };
+  chargeLimit: ChargeLimitSupport;
+  memoryBytes: number;
+}
+
+export interface Config {
+  start_with_windows: boolean;
+  keep_in_tray: boolean;
+  update_checks: boolean;
+  alerts: {
+    enabled: boolean;
+    upper: number;
+    lower: number;
+    notify_upper: boolean;
+    notify_lower: boolean;
+    notify_full: boolean;
+  };
+  cleaner: {
+    recycle_bin: boolean;
+    old_after_days: number;
+    active_project_days: number;
+    ask_per_project: boolean;
+    project_roots: string[];
+    custom_rules: { path: string; older_than_days: number; globs: string[] }[];
+  };
+  drive_warnings: boolean;
+  weekly_cleanup_reminder: boolean;
+}
+
+export type Tab = "overview" | "battery" | "cleaner" | "drives" | "space" | "settings";
+
+export type DriveStatus = "healthy" | "warning" | "failing" | "nodata";
