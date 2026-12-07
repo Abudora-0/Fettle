@@ -1,4 +1,5 @@
 pub mod battery;
+pub mod cleaner;
 pub mod config;
 pub mod drives;
 pub mod helper;
