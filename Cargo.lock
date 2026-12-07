@@ -990,6 +990,7 @@ dependencies = [
  "fettle-proto",
  "serde",
  "serde_json",
+ "windows",
  "wmi",
 ]
 
