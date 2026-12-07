@@ -1,0 +1,37 @@
+:root {
+  /* Palette from the approved "Folders" direction */
+  --ground: #f4f1fa;
+  --ink: #2a2450;
+  --lavender: #cfc6f5;
+  --mint: #bde8d3;
+  --butter: #f5e39b;
+  --sky: #bfddf4;
+  --pink: #f2c6d3;
+  --white: #ffffff;
+  --rose: #a32b40;
+  --green: #1f6b4f;
+  --violet: #7a5ce0;
+  --line: #e1dbf2;
+
+  /* Tints used by tracks, flagged rows and quiet tiles */
+  --track: #e6e1f4;
+  --rose-tint: #fbe3e8;
+  --mist: #ede8f7;
+  --lilac: #e6dffa;
+  --haze: #d9d4ec;
+
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-body: "Instrument Sans", system-ui, sans-serif;
+  --font-mono: "Azeret Mono", ui-monospace, monospace;
+
+  --r-panel: 36px;
+  --r-card: 30px;
+  --r-tile: 22px;
+  --r-pill: 99px;
+
+  --focus: 2px solid var(--ink);
+  --focus-offset: 2px;
+
+  color-scheme: light;
+  accent-color: var(--ink);
+}
