@@ -1,0 +1,12 @@
+[package]
+name = "fettle-helper"
+description = "Elevated helper for fettle: charge limit, SMART reads, MFT scan"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+fettle-proto.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+wmi.workspace = true
