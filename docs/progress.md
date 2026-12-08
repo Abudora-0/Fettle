@@ -79,6 +79,30 @@ Compared side by side in a 1280 wide viewport.
 - Settings gains "Project folders" and "A project counts as active for" rows in Cleaner defaults.
 - With permanent delete on, the big button reads "Delete N for good" and asks for a second click.
 
-## Next: M4 drives
+## M4 drives (done, live SMART read waits for the owner)
 
-- SMART through the helper (`SmartRead`), temperature, power on hours, reallocated and pending sectors, NVMe wear; status rules from the brief; drive warning toasts.
+- Helper: `SmartRead` sends ATA SMART READ DATA, READ THRESHOLDS and RETURN STATUS through `IOCTL_ATA_PASS_THROUGH`, or reads the NVMe health log through `IOCTL_STORAGE_QUERY_PROPERTY`. `ReadSample` times one unbuffered read. `fettle-helper --probe-smart` dumps every disk for checking by hand.
+- App: ATA attribute table with names, flags and thresholds; NVMe health log as a table; temperature, power on hours, reallocated and pending sectors, SSD wear, all merged with what Windows reports without admin rights.
+- Status rules from the brief in Rust, one verdict per disk with a long reason for the screen, a short one for the toast and a few words for the flyout ("D: has sectors waiting").
+- Background check 2 minutes after start and every 30 minutes, never prompting for admin. Toast "D: needs a look" with See details and Dismiss when a drive gets worse.
+- Drives screen: Recheck reads SMART through the helper, the read test runs with progress and Stop, the attribute table shows real rows and when they were read.
+
+### Checked
+
+- `cargo clippy --workspace --all-targets -D warnings`, `cargo test --workspace` (83 tests), typecheck, lint, dash check: pass.
+- New tests: ATA parsing of the design's example drive (packed raw bytes, thresholds, flags), the threshold fallback when RETURN STATUS is missing, SSD life to wear, NVMe log parsing and warning bits, every status rule just above and at its limit, USB boxes without SMART stay No data, read test spots stay aligned and inside the disk, the helper refuses unaligned or oversized samples, and the pass through struct layouts match the SDK.
+- Tray agent (debug build, `--tray`) ran 7 and 35 minutes without exiting, through the checks at 2 and 32 minutes and a full `cargo test` run alongside it. Private working set stayed about 2.8 MB around the first check. Two earlier test runs did end early; one ended when a test session was interrupted, the other is unexplained and did not happen again.
+- Unelevated, the helper probe gets "Access is denied" for both SATA SSDs, as expected. The report on this laptop shows both as Healthy from Windows' verdict.
+- In the preview: Recheck busy state, read test progress, Stop and result line, NVMe drive with a Wear tile.
+- Not done by me: a real SMART read and read test, which need the UAC prompt (see below). This laptop has two SATA SSDs and no NVMe or USB drive, so the NVMe path is tested only with sample data.
+
+### Differences from the design reference
+
+- Recheck reads SMART through the helper, so it asks for admin rights the first time; it says "Checking..." while it runs, and an error shows under the heading.
+- Before the first Recheck, stat tiles say "press Recheck" instead of a value.
+- NVMe drives show a Wear tile in place of Reallocated and Pending, which NVMe does not have. Their SMART table lists the health log, with only Available spare using the Value and Limit columns.
+- The read test tile shows "Reading spot N of 128" with a bar and Stop, then a result line and "Run again".
+
+## Next: M5 space map
+
+- Parallel walk with jwalk, cached per drive, squarified treemap in Rust, drill down, "Find files over 1 GB", hint card linking to the Cleaner.

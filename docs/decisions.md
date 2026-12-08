@@ -46,3 +46,15 @@ Small calls made while building, so they are not asked twice.
 - **"Ask before each project"** means node_modules items start unselected.
 - **Weekly reminder** fires on Sunday from 9:00 local time, once per Sunday (date kept in `%APPDATA%\fettle\reminder.txt`), and only when more than 1 GB is waiting.
 - **Folder picker** is the native Windows dialog (`IFileOpenDialog`) instead of tauri-plugin-dialog, for the same reason as the toasts: one plugin less.
+
+## 2026-12-07, M4
+
+- **The helper returns SMART bytes, fettle parses them.** `SmartRead` answers with the raw ATA READ DATA and READ THRESHOLDS sectors plus RETURN STATUS, or the raw NVMe health log page, hex encoded. All parsing, naming and judging lives in the app (`drives/ata.rs`, `nvme.rs`, `status.rs`), where it is unit tested with sample sectors. The elevated code stays small.
+- **SMART needs the helper, so it is read on request.** The Drives screen's Recheck button reads every disk through the helper (one UAC prompt, then the helper stays up for a minute). Results are cached in memory until the app exits. Before Recheck, a drive shows what Windows reports without admin rights.
+- **Background checks never prompt.** The tray agent checks drives 2 minutes after start and then every 30 minutes. It uses the helper only when it is already running; otherwise it judges from Windows' own health verdict and any cached SMART. Background SMART without a prompt needs the installed helper planned for M6.
+- **Status rules** follow the brief, in this order: SMART overall status failed or Windows says Unhealthy is Failing. Pending sectors, reallocated sectors, an NVMe critical warning bit, wear above 90%, temperature above 60 °C, unreadable read test spots, or a Windows warning are Warning. No SMART, no counters and no trustworthy Windows verdict is No data. A USB box that says "Healthy" without passing SMART through counts as No data, never as Healthy.
+- **SATA SSD wear** is 100 minus the normalized value of the life attribute (177 Samsung, 233 Intel, 231 others), so the "above 90%" rule covers SATA SSDs too, not only NVMe percentage used.
+- **Without RETURN STATUS** (some bridges drop it) a drive fails when a pre-fail attribute is at or below its threshold, which is the rule the drive itself uses.
+- **Raw values** of temperature attributes show the current temperature (lowest raw byte), and counters use the low 4 bytes, since vendors pack minimum, maximum and extra data in the upper bytes.
+- **Warning toasts only when a drive gets worse.** The last status of each drive (by model and serial) is kept in `%APPDATA%\fettle\drives.json`. A toast goes out when a drive moves up to Warning or Failing, once; a Recheck from the screen records the new status without a toast. The Drive warnings switch in Settings turns them off.
+- **Read test** reads 4 MiB at 128 spots spread evenly over the whole disk with unbuffered reads, through the helper (`ReadSample` returns only timing and an error code, never data). Unreadable spots make the drive Warning. Offered on drives with no health data, as in the design.
