@@ -1,6 +1,7 @@
 pub mod battery;
 pub mod cleaner;
 pub mod config;
+pub mod crash;
 pub mod drives;
 pub mod helper;
 pub mod memory;
@@ -192,6 +193,7 @@ pub fn spike_report() -> serde_json::Value {
 }
 
 pub fn run() {
+    crash::install();
     let cfg = config::load();
 
     let app = tauri::Builder::default()
