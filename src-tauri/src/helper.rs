@@ -1,5 +1,6 @@
-//! Client for fettle-helper. The helper is started with a UAC prompt only when a request needs it,
-//! and it exits on its own after a minute without requests.
+//! Client for fettle-helper. The helper is started when a request needs it and exits on its own
+//! after a minute without requests. Installed from Settings, it starts through a scheduled task
+//! without a prompt; otherwise each start shows a UAC prompt.
 
 use std::ffi::c_void;
 use std::fs::File;
@@ -23,7 +24,7 @@ use windows::Win32::Storage::FileSystem::{
 };
 use windows::Win32::System::Pipes::{GetNamedPipeServerProcessId, WaitNamedPipeW};
 use windows::Win32::System::Threading::{
-    GetCurrentProcess, OpenProcess, OpenProcessToken, QueryFullProcessImageNameW, WaitForSingleObject,
+    GetCurrentProcess, GetExitCodeProcess, OpenProcess, INFINITE, OpenProcessToken, QueryFullProcessImageNameW, WaitForSingleObject,
     PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
 };
 use windows::Win32::UI::Shell::{ShellExecuteExW, SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW};
@@ -31,6 +32,9 @@ use windows::Win32::UI::WindowsAndMessaging::SW_HIDE;
 
 /// Covers the time the user takes to answer the UAC prompt.
 const START_TIMEOUT: Duration = Duration::from_secs(90);
+/// The task starts the helper in about a second; give up on it well before that timeout.
+const TASK_TIMEOUT: Duration = Duration::from_secs(15);
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const MAX_RESPONSE: u64 = 64 * MAX_LINE as u64;
 
 static LOCK: Mutex<()> = Mutex::new(());
@@ -40,21 +44,81 @@ fn failed(e: impl std::fmt::Display) -> HelperError {
     HelperError::Failed { message: e.to_string() }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Start {
+    /// Through the installed task, or with a UAC prompt.
+    Any,
+    /// Through the installed task only, never a prompt.
+    Quiet,
+}
+
 /// Sends one command and waits for its answer. Blocking: call it off the UI thread.
 pub fn request(command: Command) -> Result<Payload, HelperError> {
-    send(command, true)?.ok_or_else(|| failed("the helper did not start"))
+    send(command, Start::Any)?.ok_or_else(|| failed("the helper did not start"))
 }
 
-/// Like `request`, but never starts the helper, so it never shows a UAC prompt.
-/// None when the helper is not running.
-pub fn request_if_running(command: Command) -> Option<Result<Payload, HelperError>> {
-    send(command, false).transpose()
+/// Like `request`, but never shows a UAC prompt: it starts the helper only when it is installed.
+/// None when the helper is not running and cannot start quietly.
+pub fn request_quiet(command: Command) -> Option<Result<Payload, HelperError>> {
+    send(command, Start::Quiet).transpose()
 }
 
-fn send(command: Command, launch: bool) -> Result<Option<Payload>, HelperError> {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Install {
+    NotInstalled,
+    Installed,
+    /// Installed from an older fettle. Works for SMART, but should be updated.
+    Outdated,
+}
+
+fn schtasks(args: &[&str]) -> bool {
+    use std::os::windows::process::CommandExt;
+    std::process::Command::new("schtasks")
+        .args(args)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .creation_flags(CREATE_NO_WINDOW)
+        .status()
+        .is_ok_and(|s| s.success())
+}
+
+pub fn install_state() -> Install {
+    let Ok(sid) = user_sid() else { return Install::NotInstalled };
+    let Some(installed) = fettle_proto::installed_helper().filter(|p| p.is_file()) else { return Install::NotInstalled };
+    if !schtasks(&["/Query", "/TN", &fettle_proto::task_name(sid)]) {
+        return Install::NotInstalled;
+    }
+    match (std::fs::read(&installed), helper_path().and_then(std::fs::read)) {
+        (Ok(a), Ok(b)) if a != b => Install::Outdated,
+        _ => Install::Installed,
+    }
+}
+
+/// Runs `fettle-helper --install` or `--uninstall` elevated: one UAC prompt, then waits.
+pub fn set_installed(install: bool) -> Result<(), String> {
+    let _one_at_a_time = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let sid = user_sid().map_err(|e| e.to_string())?;
+    let flag = if install { "--install" } else { "--uninstall" };
+    let process = run_elevated(&format!("{flag} --client-sid {sid}")).map_err(|e| e.to_string())?;
+    let mut code = 1u32;
+    unsafe {
+        WaitForSingleObject(HANDLE(process.as_raw_handle()), INFINITE);
+        GetExitCodeProcess(HANDLE(process.as_raw_handle()), &mut code).map_err(|e| e.to_string())?;
+    }
+    match code as i32 {
+        fettle_proto::exit::OK => Ok(()),
+        fettle_proto::exit::COPY => Err("Could not copy the helper into Program Files.".into()),
+        fettle_proto::exit::TASK => Err("Windows did not accept the start task.".into()),
+        other => Err(format!("The helper stopped with code {other}.")),
+    }
+}
+
+fn send(command: Command, start: Start) -> Result<Option<Payload>, HelperError> {
     let _one_at_a_time = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let sid = user_sid()?;
-    let Some(pipe) = connect(sid, launch)? else { return Ok(None) };
+    let Some(pipe) = connect(sid, start)? else { return Ok(None) };
     verify_server(&pipe)?;
 
     let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
@@ -133,10 +197,16 @@ fn open_pipe(name: &HSTRING) -> Result<File, Open> {
     }
 }
 
-fn connect(sid: &str, may_launch: bool) -> Result<Option<File>, HelperError> {
+enum Started {
+    Not,
+    Task(Instant),
+    Prompt(OwnedHandle),
+}
+
+fn connect(sid: &str, start: Start) -> Result<Option<File>, HelperError> {
     let name = HSTRING::from(fettle_proto::pipe_name(sid));
     let deadline = Instant::now() + START_TIMEOUT;
-    let mut started: Option<OwnedHandle> = None;
+    let mut started = Started::Not;
     loop {
         match open_pipe(&name) {
             Ok(file) => return Ok(Some(file)),
@@ -144,13 +214,27 @@ fn connect(sid: &str, may_launch: bool) -> Result<Option<File>, HelperError> {
             Err(Open::Busy) => unsafe {
                 let _ = WaitNamedPipeW(&name, 2000);
             },
-            Err(Open::Missing) if !may_launch => return Ok(None),
             Err(Open::Missing) => match &started {
-                None => started = Some(launch(sid)?),
-                Some(process) if has_exited(process) => {
+                Started::Not => {
+                    if install_state() != Install::NotInstalled && schtasks(&["/Run", "/TN", &fettle_proto::task_name(sid)]) {
+                        started = Started::Task(Instant::now());
+                    } else if start == Start::Quiet {
+                        return Ok(None);
+                    } else {
+                        started = Started::Prompt(launch(sid)?);
+                    }
+                }
+                // The task did not bring the helper up (a standard account, say): ask instead.
+                Started::Task(at) if at.elapsed() > TASK_TIMEOUT => {
+                    if start == Start::Quiet {
+                        return Ok(None);
+                    }
+                    started = Started::Prompt(launch(sid)?);
+                }
+                Started::Prompt(process) if has_exited(process) => {
                     return Err(failed("the helper stopped before it was ready"));
                 }
-                Some(_) => std::thread::sleep(Duration::from_millis(100)),
+                _ => std::thread::sleep(Duration::from_millis(100)),
             },
         }
         if Instant::now() > deadline {
@@ -165,12 +249,16 @@ fn has_exited(process: &OwnedHandle) -> bool {
 
 /// Starts the helper elevated. Blocks until the UAC prompt is answered.
 fn launch(sid: &str) -> Result<OwnedHandle, HelperError> {
+    run_elevated(&format!("--serve --client-sid {sid}"))
+}
+
+fn run_elevated(args: &str) -> Result<OwnedHandle, HelperError> {
     let exe = helper_path().map_err(failed)?;
     if !exe.is_file() {
         return Err(HelperError::NotSupported { reason: "fettle-helper.exe is missing next to fettle.exe".into() });
     }
     let file = HSTRING::from(exe.as_os_str());
-    let params = HSTRING::from(format!("--serve --client-sid {sid}"));
+    let params = HSTRING::from(args);
     let mut info = SHELLEXECUTEINFOW {
         cbSize: std::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
         fMask: SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC,
@@ -195,8 +283,9 @@ fn verify_server(pipe: &File) -> Result<(), HelperError> {
     let mut pid = 0u32;
     unsafe { GetNamedPipeServerProcessId(HANDLE(pipe.as_raw_handle()), &mut pid) }.map_err(failed)?;
     let image = process_image(pid).map_err(failed)?;
-    let expected = helper_path().map_err(failed)?;
-    if same_file(&image, &expected) {
+    let bundled = helper_path().map_err(failed)?;
+    let installed = fettle_proto::installed_helper();
+    if same_file(&image, &bundled) || installed.is_some_and(|p| same_file(&image, &p)) {
         Ok(())
     } else {
         Err(failed(format!("an unexpected program owns the helper pipe: {}", image.display())))

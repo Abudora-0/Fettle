@@ -129,8 +129,9 @@ pub fn report() -> DrivesReport {
     DrivesReport { volumes: volumes(), disks, disks_error }
 }
 
-/// Reads SMART for every disk through the helper. With `launch` the helper is started, which shows
-/// the UAC prompt; without it only an already running helper is used, so background checks never prompt.
+/// Reads SMART for every disk through the helper. With `launch` the helper is started, with a UAC
+/// prompt unless it is installed; without it only a running or installed helper is used, so
+/// background checks never prompt.
 pub fn read_smart(launch: bool) -> Result<(), String> {
     let disks = storage_wmi::physical_disks().map_err(|e| e.to_string())?;
     if launch {
@@ -142,7 +143,7 @@ pub fn read_smart(launch: bool) -> Result<(), String> {
         let result = if launch {
             crate::helper::request(command)
         } else {
-            match crate::helper::request_if_running(command) {
+            match crate::helper::request_quiet(command) {
                 Some(r) => r,
                 None => return Ok(()),
             }

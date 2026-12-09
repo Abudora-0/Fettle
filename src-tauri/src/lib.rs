@@ -246,6 +246,16 @@ fn backup_reveal(state: State<AppState>) -> Result<(), String> {
 }
 
 #[tauri::command]
+async fn helper_status() -> Result<helper::Install, String> {
+    blocking(helper::install_state).await
+}
+
+#[tauri::command]
+async fn helper_install(install: bool) -> Result<helper::Install, String> {
+    blocking(move || helper::set_installed(install).map(|_| helper::install_state())).await?
+}
+
+#[tauri::command]
 fn get_config(state: State<AppState>) -> Config {
     state.config.lock().unwrap().clone()
 }
@@ -327,6 +337,8 @@ pub fn run() {
             alerts_paused,
             set_alerts_paused,
             open_main,
+            helper_status,
+            helper_install,
             backup_status,
             backup_run,
             backup_cancel,

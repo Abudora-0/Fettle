@@ -18,6 +18,26 @@ pub fn pipe_name(user_sid: &str) -> String {
     format!("{PIPE_PREFIX}{user_sid}")
 }
 
+/// Scheduled task that starts the installed helper for one user without a UAC prompt.
+pub fn task_name(user_sid: &str) -> String {
+    format!(r"\fettle\helper-{user_sid}")
+}
+
+/// Where the helper is installed: under Program Files, which only admins can change, so the
+/// task can never start a file someone else swapped in.
+pub fn installed_helper() -> Option<std::path::PathBuf> {
+    let base = std::env::var_os("ProgramW6432").or_else(|| std::env::var_os("ProgramFiles"))?;
+    Some(std::path::PathBuf::from(base).join("fettle").join("fettle-helper.exe"))
+}
+
+/// Exit codes of `fettle-helper --install` and `--uninstall`.
+pub mod exit {
+    pub const OK: i32 = 0;
+    pub const USAGE: i32 = 2;
+    pub const COPY: i32 = 3;
+    pub const TASK: i32 = 4;
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Request {
@@ -143,6 +163,14 @@ impl Request {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn task_is_per_user_and_helper_sits_in_program_files() {
+        assert_eq!(task_name("S-1-5-21-1-1001"), r"\fettle\helper-S-1-5-21-1-1001");
+        let p = installed_helper().unwrap();
+        assert!(p.ends_with(r"fettle\fettle-helper.exe"), "{}", p.display());
+        assert!(p.to_string_lossy().to_lowercase().contains("program files"));
+    }
 
     #[test]
     fn request_round_trips_as_one_line() {
