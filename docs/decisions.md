@@ -70,3 +70,15 @@ Small calls made while building, so they are not asked twice.
 - **Categories by path,** for colours: games, dev (node_modules, .git, Code, DevTools and similar), Windows and its system files, apps (Program Files, ProgramData), AppData, downloads, media (media folders and file types), user, other.
 - **Paths from the UI are names from the tree.** "Show in Explorer" takes folder names from the drive root and is refused unless the last scan saw that exact item.
 - **First visit scans.** Opening the Space tab on a drive without a cached scan starts one, like the Cleaner tab.
+
+## 2026-12-09, M7 backup
+
+- **Not in the design reference.** The owner asked for it after M4: a dead drive should not mean forgetting which apps, bookmarks and folders there were. It is its own tab between Space and Settings, in a new peach colour. On narrow windows the Settings tab shows only the gear so seven tabs fit on one row.
+- **Passwords are never read.** Chromium browsers encrypt saved passwords with DPAPI and an app bound key; decrypting them would make fettle a password stealer in all but name. The Backup screen opens the browser's own password page instead, where the owner exports them, and says plainly that the export is plain text.
+- **Wi-Fi: names only.** Keys are only shown in plain text to admins, and a backup drive is the wrong place for them.
+- **Apps from the uninstall keys,** both registry views plus this user, without system components and updates, as a CSV. Plus `winget export` when winget is there, which `winget import` reinstalls from. winget runs hidden with a 3 minute limit; it exits with an error when some apps have no package, so the file counts, not the exit code.
+- **Bookmarks:** the browser's own `Bookmarks` file plus a Netscape `bookmarks.html` any browser imports. Firefox keeps dated compressed bookmark backups, so the newest one is copied as is. Extensions as a CSV with store links.
+- **Folders are copied one way.** New and changed files (size and time, 2 s slack for FAT32 and exFAT) are copied through a `.fettle-part` file and renamed, so a stop never leaves half a file. Nothing in the backup is deleted, so a file deleted or broken on the PC is still there. Junctions are not followed. A folder and the backup place may not be inside each other.
+- **Layout:** `fettle backup\<PC>\snapshots\<date time>` per run for the small lists (the last 12 kept, only folders fettle made are pruned), and `fettle backup\<PC>\folders\<drive>\<path>` for the copies, so two folders with the same name never meet. A README in each snapshot says how to restore.
+- **Weekly is opt in** and runs from the tray's monitor thread once a week has passed and the backup place is there, so a USB drive gets its backup when it is plugged in. A toast says how it went.
+- **Warns when the backup place is on the Windows drive,** since the drive that dies takes the backup with it.

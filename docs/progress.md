@@ -123,7 +123,18 @@ Compared side by side in a 1280 wide viewport.
 - The Easy wins card counts all node_modules folders on the drive and says the Cleaner takes the ones in projects not touched lately; the design says "14 old node_modules folders".
 - A dashed "Not readable" tile and, on C:, one line explaining why folders add up to more than the used space.
 
+## M7 backup (done)
+
+- New Backup tab: installed apps (CSV plus a winget reinstall file), bookmarks and extensions of Brave, Chrome, Edge, Vivaldi, Opera and Firefox, Wi-Fi names, and one way copies of chosen folders.
+- Passwords: buttons that open each browser's own password page for its export, with a warning that the export is plain text. fettle never reads them.
+- Backup place with free space, a warning when it is on the Windows drive, Back up now with Stop and progress, last backup summary, Open the backup folder, weekly backup from the tray (opt in) with a toast.
+
+### Checked
+
+- Clippy, tests, typecheck, lint, dash check: pass. New tests: CSV quoting, installed apps read from this PC, bookmark count and HTML export (nesting, escaping, empty roots left out), extension names from the default locale, folder target paths, overlap check, copy of new and changed files that never deletes and leaves no part files, stop before copying, snapshot names and pruning that leaves other folders alone, refusals before a run, and a full run into a temp folder.
+- Real backup of this PC into a scratch folder (ignored test `real_backup`): 93 apps, winget file with 63 packages, Brave (173 bookmarks, 9 extensions), Edge (1 bookmark, 7 extensions), Firefox (bookmark backup, 5 extensions), 20 Wi-Fi names, in 125 s, almost all of it winget. The HTML files have the right structure. The scratch copy was deleted afterwards.
+- In the preview: the screen, Back up now and its result, and all seven tabs on one row at the 980 px minimum width.
+
 ## Next
 
-- M7 Backup (owner's idea, before shipping): installed apps list with a winget file, browser bookmarks, the browser's own password export, extensions, Wi-Fi names, scheduled copy of important folders.
 - M6 Polish and ship: helper installed once for background SMART, notifications screen, memory against the budget (check the C: space map with the window open), installer and portable exe, README.
