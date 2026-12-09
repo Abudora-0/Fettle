@@ -9,7 +9,7 @@ Measure with:
 
 ```
 npx tauri build --no-bundle
-powershell -ExecutionPolicy Bypass -File scripts\measure-memory.ps1
+powershell -ExecutionPolicy Bypass -File scripts\measure-memory.ps1 -Tab space
 ```
 
 The script starts `fettle.exe --tray`, waits, reads the private working set of fettle and every child process, launches a second copy (single instance opens the window in the first), measures again, closes the window with `WM_CLOSE` and measures once more.
@@ -20,6 +20,9 @@ The script starts `fettle.exe --tray`, waits, reads the private working set of f
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-07 | M1, release, LTO, opt-level s | **1.8 MB**, 1 process | 0% | **106.7 MB**, 7 processes | 4.0 MB, 1 process |
 | 2026-12-07 | M2, debug, battery monitor running | **2.7 MB**, 1 process, 8 threads | 0.09 s CPU in 40 s | not measured | not measured |
+| 2026-12-09 | M6, release, LTO, Overview tab | **2 MB**, 1 process | 0% | **109.1 MB**, 7 processes | 4.5 MB, 1 process |
+| 2026-12-09 | M6, release, LTO, Space tab, C: tree loaded, every folder kept | 2 MB | 0% | **136.2 MB**, over budget | not measured |
+| 2026-12-09 | M6, release, LTO off, Space tab, C: tree loaded, folders under 1 MB folded in | 2 MB | 0% | **104.4 MB**, 7 processes | 4.6 MB, 1 process |
 
 Machine: Dell Latitude 3400, Windows 11 Pro 26300, 8 logical processors.
 
@@ -27,7 +30,9 @@ Notes:
 
 - Closing the window destroys the WebView, and the WebView2 processes exit with it. The tray process keeps running.
 - The window number includes the WebView2 browser, GPU, renderer and utility processes.
-- Release exe size: 4.2 MB.
+- Release exe size: 4.2 MB at M1, 4.7 MB at M6. fettle-helper.exe: 0.5 MB. Installer 1.9 MB, portable zip 2.4 MB.
+- The Space tab holds the folder tree of the shown drive while the window is open. Keeping every folder of C: cost about 27 MB over the Overview tab and broke the budget. Folders under 1 MB can never get a tile, so they are folded into their parent's totals after a scan and when a cache is read; that brought the Space tab under the Overview number.
+- `-Tab` picks the tab the window opens on (`fettle --tab <name>`). The script finds the window by title: `MainWindowHandle` can be the single instance plugin's hidden window, which once made the close step miss.
 - Background work since M2: one monitor thread wakes on Windows power events (AC change, percent change) and every 30 s. Each wake is one `GetSystemPowerStatus` call; once a day it also reads the battery IOCTL for the history sample. No WMI in the tray agent.
 - The M2 row is a debug build, so it is an upper bound. The next release measurement comes with M3.
 - A full LTO release build takes about 30 minutes on this laptop. Use `cargo build` or `npm run tauri dev` for day to day work.

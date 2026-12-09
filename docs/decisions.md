@@ -82,3 +82,15 @@ Small calls made while building, so they are not asked twice.
 - **Layout:** `fettle backup\<PC>\snapshots\<date time>` per run for the small lists (the last 12 kept, only folders fettle made are pruned), and `fettle backup\<PC>\folders\<drive>\<path>` for the copies, so two folders with the same name never meet. A README in each snapshot says how to restore.
 - **Weekly is opt in** and runs from the tray's monitor thread once a week has passed and the backup place is there, so a USB drive gets its backup when it is plugged in. A toast says how it went.
 - **Warns when the backup place is on the Windows drive,** since the drive that dies takes the backup with it.
+
+## 2026-12-09, M6
+
+- **Installed helper = Program Files copy plus a scheduled task.** "Install helper" runs `fettle-helper --install` with one UAC prompt. It copies itself to `Program Files\fettle` (only admins can change files there, so nobody can swap the exe the task starts) and registers `\fettle\helper-<SID>`: no triggers, started on demand, the user's own SID, highest privileges, one instance. fettle then starts the helper with `schtasks /Run`, which needs no prompt, so background drive checks read full SMART. Without it, everything works as before with a prompt per start.
+- **What the installed helper allows.** Any program running as this user could start the task, exactly as it could talk to a running helper before. It still answers only the fixed command list (charge limit, SMART read, timing only read test), over a pipe only this user can open, and quits after a minute. The Settings copy says what it does and that Remove undoes both parts.
+- **The pipe check accepts both copies.** fettle talks only to `fettle-helper.exe` next to itself or the one in `Program Files\fettle`.
+- **Outdated copy.** If the installed exe differs from the bundled one, Settings shows "Needs an update" and an Update button. It is still started quietly, since an old helper answers SMART the same way; a protocol change would make requests fail, not misbehave.
+- **Standard accounts.** The task runs with the highest rights the account has. On a standard account that is not admin, so the helper cannot read SMART; fettle notices the pipe never appears within 15 s and falls back to the UAC prompt on a user request.
+- **Uninstalling fettle leaves the helper.** The NSIS installer is per user and runs without admin rights, so it cannot delete the task or the Program Files copy. The README says to remove the helper in Settings first.
+- **Release config apart from dev.** Tauri checks bundled files at compile time, so bundling `target/release/fettle-helper.exe` in `tauri.conf.json` would break `tauri dev`. `src-tauri/tauri.release.json` adds it, and `npm run release` builds the helper first, then the installer and a portable zip.
+- **Notifications screen** is the four Windows toasts of the design (80%, 20%, drive warning, cleaned). They were built in M2 to M4 and match the design text and buttons word for word; nothing new was needed.
+- **`--tab <name>`** opens the window on a tab, so the memory script can measure the Space tab with a drive tree loaded.

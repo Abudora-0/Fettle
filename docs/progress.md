@@ -135,6 +135,26 @@ Compared side by side in a 1280 wide viewport.
 - Real backup of this PC into a scratch folder (ignored test `real_backup`): 93 apps, winget file with 63 packages, Brave (173 bookmarks, 9 extensions), Edge (1 bookmark, 7 extensions), Firefox (bookmark backup, 5 extensions), 20 Wi-Fi names, in 125 s, almost all of it winget. The HTML files have the right structure. The scratch copy was deleted afterwards.
 - In the preview: the screen, Back up now and its result, and all seven tabs on one row at the 980 px minimum width.
 
+## M6 polish and ship (done)
+
+- Helper install from Settings: one UAC prompt copies the helper to Program Files and adds a start task for this account; afterwards fettle starts it without a prompt and background drive checks read full SMART. Remove helper undoes both, an older copy shows "Needs an update". Drives screen copy says when Windows asks.
+- Notifications: the four toasts of the design were built in M2 to M4 and match its text and buttons; checked again, nothing changed.
+- Memory against the budget with the release build: idle 2 MB, window 104 to 109 MB depending on the tab, 4.5 MB after closing. The Space tab with C: loaded was 136 MB until folders under 1 MB were folded into their parents.
+- `npm run release` builds the NSIS installer (per user, helper inside next to fettle.exe) and a portable zip (fettle.exe and fettle-helper.exe).
+- README: what fettle does, install, the helper, release, memory script.
+
+### Checked
+
+- Clippy, tests, typecheck, lint, dash check. New tests: task XML (one user, highest rights, the installed path, no triggers, escaping), task name and install path, tree pruning keeps sizes, cache reads drop small folders.
+- An ignored test creates the same task without elevation under a throwaway name, runs it, sees the helper pipe come up, and deletes it.
+- The installer script lists fettle-helper.exe next to fettle.exe; the zip holds both exes.
+- Settings helper card in the preview: Install, Installed, Remove.
+
+### Not checked here
+
+- Install helper on this PC needs the owner's click on the UAC prompt, then a Recheck on the Drives tab without a prompt.
+- Running the installer itself.
+
 ## Next
 
-- M6 Polish and ship: helper installed once for background SMART, notifications screen, memory against the budget (check the C: space map with the window open), installer and portable exe, README.
+- Space map phase 2: MFT read through the helper for near instant scans and exact sizes on C:.
