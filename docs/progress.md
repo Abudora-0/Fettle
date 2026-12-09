@@ -103,6 +103,27 @@ Compared side by side in a 1280 wide viewport.
 - NVMe drives show a Wear tile in place of Reallocated and Pending, which NVMe does not have. Their SMART table lists the health log, with only Available spare using the Value and Limit columns.
 - The read test tile shows "Reading spot N of 128" with a bar and Stop, then a result line and "Run again".
 
-## Next: M5 space map
+## M5 space map (done, MFT scan left for later)
 
-- Parallel walk with jwalk, cached per drive, squarified treemap in Rust, drill down, "Find files over 1 GB", hint card linking to the Cleaner.
+- Parallel walk of a whole drive on the scan pool, below normal priority, with Stop. Never enters junctions, symlinks or mount points; online only cloud files count as 0.
+- Squarified treemap laid out in Rust, two levels at a time, drill down by clicking, breadcrumb back. Colours by category. Small items merged into "N more", unseen used space as a dashed "Not readable" tile.
+- "Find files over 1 GB" with Show in Explorer, Biggest folders (clickable), Easy wins card linking to the Cleaner when node_modules hold over 0.5 GB.
+- Last scan per drive cached on disk; the overview and tray strip show the real top folders of C:.
+
+### Checked
+
+- Clippy, tests, typecheck, lint, dash check: pass. New tests: the walk builds a sorted tree and skips a junction, squarify fills the box with no overlap and no slivers, the two level layout and tail merge, categories, the cache round trip and a damaged cache, node_modules counting, the root only "Not readable" tile, large file filtering, and that Show in Explorer refuses paths the scan did not see.
+- Real scans of both drives (see `docs/perf.md`): C: 636k files in 51 s, D: 1.33M files in 29 s, debug build. D: found 72 node_modules folders holding 17.6 GB.
+- In the preview: the map, the large files list and back, Biggest folders, Easy wins.
+
+### Differences from the design reference
+
+- The Rescan button turns into Stop while a scan runs, and the scan line shows files and size counted so far.
+- Crumbs are links back up the path.
+- The Easy wins card counts all node_modules folders on the drive and says the Cleaner takes the ones in projects not touched lately; the design says "14 old node_modules folders".
+- A dashed "Not readable" tile and, on C:, one line explaining why folders add up to more than the used space.
+
+## Next
+
+- M7 Backup (owner's idea, before shipping): installed apps list with a winget file, browser bookmarks, the browser's own password export, extensions, Wi-Fi names, scheduled copy of important folders.
+- M6 Polish and ship: helper installed once for background SMART, notifications screen, memory against the budget (check the C: space map with the window open), installer and portable exe, README.

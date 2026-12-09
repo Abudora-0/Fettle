@@ -58,3 +58,15 @@ Small calls made while building, so they are not asked twice.
 - **Raw values** of temperature attributes show the current temperature (lowest raw byte), and counters use the low 4 bytes, since vendors pack minimum, maximum and extra data in the upper bytes.
 - **Warning toasts only when a drive gets worse.** The last status of each drive (by model and serial) is kept in `%APPDATA%\fettle\drives.json`. A toast goes out when a drive moves up to Warning or Failing, once; a Recheck from the screen records the new status without a toast. The Drive warnings switch in Settings turns them off.
 - **Read test** reads 4 MiB at 128 spots spread evenly over the whole disk with unbuffered reads, through the helper (`ReadSample` returns only timing and an error code, never data). Unreadable spots make the drive Warning. Offered on drives with no health data, as in the design.
+
+## 2026-12-09, M5
+
+- **Own parallel walk instead of jwalk.** The cleaner already had a rayon walk that never enters reparse points and has a junction test. The space walk reuses that pool and the same reparse check, so no new dependency.
+- **Folders, not files, are kept.** The tree stores every folder with its total size and file count, plus files of 32 MB or more by name (up to 64 per folder), so big files can be tiles and "Find files over 1 GB" works. Smaller files are one "Files" tile per folder. This keeps C: (636k files) to a few tens of MB.
+- **Sizes are file lengths.** Online only cloud files (OneDrive placeholders) count as 0, since they take no space. Hard links count once per link and compressed files at their full length, so on C: the folders add up to more than the used space (129 GB seen, 115 GB used, mostly WinSxS). The map says so in one line instead of hiding it. Reading the MFT through the helper (phase 2) would fix both and is left for later.
+- **"Not readable" tile.** When the walk sees less than Windows reports as used, the difference is a dashed tile at the drive root (system folders and other users' folders that need admin).
+- **Tree only while the window is open.** The tree is dropped when the main window closes. The last scan of each drive is cached in `%LOCALAPPDATA%\fettle\space` as a small binary tree file plus a JSON summary; the overview and tray strip read only the summary.
+- **Layout in Rust, two levels.** The screen asks for a folder and its pixel size; Rust returns tiles for that folder and, inside folder tiles with room, their contents. Tiles too small to read are merged into "N more". A folder whose only content is its loose files gets no inner tiles.
+- **Categories by path,** for colours: games, dev (node_modules, .git, Code, DevTools and similar), Windows and its system files, apps (Program Files, ProgramData), AppData, downloads, media (media folders and file types), user, other.
+- **Paths from the UI are names from the tree.** "Show in Explorer" takes folder names from the drive root and is refused unless the last scan saw that exact item.
+- **First visit scans.** Opening the Space tab on a drive without a cached scan starts one, like the Cleaner tab.

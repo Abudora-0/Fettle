@@ -46,3 +46,18 @@ Notes:
 - The scan runs on its own rayon pool with cores minus 1 threads at below normal priority, and can be cancelled from the UI.
 - Most of the time goes to sizing node_modules folders, which hold hundreds of thousands of small files. The release run also had a warm file cache from the debug run, so a cold first scan will be slower.
 - `cargo test --release` with full LTO crashed rustc while compiling the `windows` crate (STATUS_STACK_BUFFER_OVERRUN). The timing run passed `--config profile.release.lto=false`. LTO changes exe size, not the speed of a file walk.
+
+## Space scan
+
+Full walk of each drive with the ignored test: `cargo test -p fettle real_scan -- --ignored --nocapture` (set `FETTLE_SCAN=D` for D:). Debug build, so the times are an upper bound.
+
+| Date | Drive | Build | Files | Time | Private memory after | Cache file |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-09 | C: (SK hynix SATA SSD) | debug | 636,050 | 51.3 s | 52 MB | 12.7 MB |
+| 2026-12-09 | D: (Samsung SATA SSD) | debug | 1,326,717 | 29.1 s | 32 MB | 5.3 MB |
+
+Notes:
+
+- Memory is the whole test process after the scan: the folder tree plus whatever the walk left in the allocator. The tree is dropped when the main window closes, so it never counts against the idle budget. With WebView2 on top, C: is the case to check against the 120 MB window budget in M6.
+- C: is slower per file than D: because it holds Windows: many small files in deep folders, some of them denied.
+- The cache on C: is bigger than on D: despite fewer files because C: has far more folders (Windows, WinSxS) and the cache stores folders, not small files.
