@@ -209,3 +209,70 @@ export interface Config {
 export type Tab = "overview" | "battery" | "cleaner" | "drives" | "space" | "settings";
 
 export type DriveStatus = "healthy" | "warning" | "failing" | "nodata";
+
+export type SpaceCategory =
+  | "games"
+  | "apps"
+  | "system"
+  | "appdata"
+  | "user"
+  | "media"
+  | "downloads"
+  | "dev"
+  | "other"
+  | "unreadable";
+
+export interface SpaceTop {
+  name: string;
+  bytes: number;
+  category: SpaceCategory;
+}
+
+export interface SpaceSummary {
+  letter: string;
+  /** Unix seconds. */
+  scannedAt: number;
+  secs: number;
+  files: number;
+  /** What the walk could see. */
+  bytes: number;
+  /** What Windows says is used. */
+  used: number;
+  top: SpaceTop[];
+  nodeModules: { count: number; bytes: number };
+}
+
+export interface SpaceTile {
+  name: string;
+  bytes: number;
+  kind: "folder" | "file" | "files" | "more" | "unreadable";
+  category: SpaceCategory;
+  /** 1 for the folder shown, 2 inside a folder tile. */
+  depth: 1 | 2;
+  /** Pixels in the map box that was asked for. */
+  rect: { x: number; y: number; w: number; h: number };
+  /** Folder to open on click, from the drive root. */
+  open: string[] | null;
+  note: string | null;
+}
+
+export interface SpaceView {
+  summary: SpaceSummary;
+  path: string[];
+  bytes: number;
+  files: number;
+  tiles: SpaceTile[];
+  biggest: SpaceTop[];
+}
+
+export interface LargeFile {
+  path: string[];
+  bytes: number;
+  category: SpaceCategory;
+}
+
+export interface SpaceProgress {
+  letter: string;
+  files: number;
+  bytes: number;
+}

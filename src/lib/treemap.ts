@@ -1,5 +1,5 @@
-// Squarified treemap (Bruls, Huizing, van Wijk). The Rust version replaces this in M5;
-// the browser preview keeps using it.
+// Squarified treemap (Bruls, Huizing, van Wijk). The app lays out in Rust (space/treemap.rs);
+// the browser preview uses this copy.
 
 export interface Rect {
   x: number;

@@ -337,6 +337,111 @@
 .tile-node:hover > span {
   box-shadow: inset 0 0 0 2px var(--ink);
 }
+.tile-node.static {
+  cursor: default;
+}
+.tile-node.static:hover > span {
+  box-shadow: none;
+}
+.tile-node .size {
+  font-size: 12px;
+  margin-top: 3px;
+  white-space: nowrap;
+}
+.tile-node.unreadable > span {
+  outline: 2px dashed var(--ink);
+  outline-offset: -5px;
+}
+/* Inner tiles sit on top of their folder tile, below its name. */
+.tile-node.inner {
+  padding: 0;
+}
+.tile-node.inner > span {
+  border-radius: 10px;
+  padding: 6px 8px;
+  background: rgb(255 255 255 / 0.45);
+}
+.tile-node.inner .name {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.tile-node.inner .size {
+  font-size: 11px;
+  margin-top: 1px;
+}
+.tile-node > span > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.treemap-empty {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  text-align: center;
+  padding: 0 24px;
+}
+.crumb {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.crumb:disabled {
+  cursor: default;
+  text-decoration: none;
+}
+.big-row {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: none;
+  padding: 4px 0;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 8px;
+}
+.big-row:hover .ellipsis {
+  text-decoration: underline;
+}
+.ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.large-files {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 480px;
+  overflow-y: auto;
+}
+.large-files li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--white);
+}
+.swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  flex: none;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
 
 /* Settings */
 

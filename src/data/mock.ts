@@ -1,5 +1,5 @@
 // Mock data matching the design reference. Used in the browser preview and for
-// modules whose backend is not built yet (space map).
+// the parts the browser cannot reach.
 
 import type {
   BatteryHistory,
@@ -12,9 +12,14 @@ import type {
   DiskHealth,
   DrivesReport,
   ReadTestOutcome,
+  LargeFile,
   ScanReport,
+  SpaceSummary,
+  SpaceTop,
+  SpaceView,
   SystemInfo,
 } from "../lib/types";
+import { squarify } from "../lib/treemap";
 
 const GiB = 1024 ** 3;
 
@@ -271,26 +276,59 @@ export function cleanResult(ids: string[]): CleanResult {
   };
 }
 
-export interface SpaceNode {
-  name: string;
-  bytes: number;
-  note?: string;
-  color: string;
+const spaceTop: SpaceTop[] = [
+  { name: "Games", bytes: 142 * GiB, category: "games" },
+  { name: "AppData", bytes: 63 * GiB, category: "appdata" },
+  { name: "Program Files", bytes: 52 * GiB, category: "apps" },
+  { name: "Windows", bytes: 41 * GiB, category: "system" },
+  { name: "Videos", bytes: 38 * GiB, category: "media" },
+  { name: "Downloads", bytes: 22 * GiB, category: "downloads" },
+  { name: "ProgramData", bytes: 18 * GiB, category: "apps" },
+  { name: "Other", bytes: 12 * GiB, category: "other" },
+];
+
+export const spaceSummary: SpaceSummary = {
+  letter: "C",
+  scannedAt: Math.floor(Date.now() / 1000) - 600,
+  secs: 8.4,
+  files: 1_200_000,
+  bytes: 388 * GiB,
+  used: 412 * GiB,
+  top: spaceTop,
+  nodeModules: { count: 14, bytes: 2.4 * GiB },
+};
+
+const spaceNotes: Record<string, string> = { Games: "31 titles", AppData: "Chrome, Discord, Ren'Py" };
+
+/** Preview only: one level of the design's map, laid out with the browser squarify. */
+export function spaceView(width: number, height: number): SpaceView {
+  const items = [
+    ...spaceTop.map((t) => ({ ...t, kind: "folder" as const })),
+    { name: "Hibernation, pagefile", bytes: 24 * GiB, category: "system" as const, kind: "files" as const },
+  ].sort((a, b) => b.bytes - a.bytes);
+  const rects = squarify(items.map((i) => i.bytes), { x: 0, y: 0, w: width, h: height });
+  return {
+    summary: spaceSummary,
+    path: [],
+    bytes: spaceSummary.bytes,
+    files: spaceSummary.files,
+    biggest: spaceTop.slice(0, 5),
+    tiles: items.map((it, i) => ({
+      name: it.name,
+      bytes: it.bytes,
+      kind: it.kind,
+      category: it.category,
+      depth: 1,
+      rect: rects[i],
+      open: null,
+      note: spaceNotes[it.name] ?? null,
+    })),
+  };
 }
 
-export const space = {
-  scanNote: "1.2 M files read in 8.4 s",
-  nodes: [
-    { name: "Games", bytes: 142 * GiB, note: "31 titles", color: "var(--mint)" },
-    { name: "AppData", bytes: 63 * GiB, note: "Chrome, Discord, Ren'Py", color: "var(--lavender)" },
-    { name: "Program Files", bytes: 52 * GiB, color: "var(--sky)" },
-    { name: "Windows", bytes: 41 * GiB, color: "var(--butter)" },
-    { name: "Videos", bytes: 38 * GiB, color: "var(--white)" },
-    { name: "Hibernation, pagefile", bytes: 24 * GiB, color: "var(--haze)" },
-    { name: "Downloads", bytes: 22 * GiB, color: "var(--butter)" },
-    { name: "ProgramData", bytes: 18 * GiB, color: "var(--lilac)" },
-    { name: "Other", bytes: 12 * GiB, color: "var(--mist)" },
-  ] as SpaceNode[],
-  nodeModulesBytes: 2.4 * GiB,
-  nodeModulesCount: 14,
-};
+export const largeFiles: LargeFile[] = [
+  { path: ["Games", "Witcher 3", "content", "content0.bundle"], bytes: 6.2 * GiB, category: "games" },
+  { path: ["hiberfil.sys"], bytes: 6.1 * GiB, category: "system" },
+  { path: ["Users", "you", "Videos", "trip-2025.mp4"], bytes: 3.4 * GiB, category: "media" },
+  { path: ["Users", "you", "Downloads", "ubuntu-24.04.iso"], bytes: 2.6 * GiB, category: "downloads" },
+];

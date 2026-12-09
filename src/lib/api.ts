@@ -8,7 +8,10 @@ import type {
   Config,
   DrivesReport,
   ReadTestOutcome,
+  LargeFile,
   ScanReport,
+  SpaceSummary,
+  SpaceView,
   SystemInfo,
   Tab,
   UndoResult,
@@ -49,6 +52,14 @@ export const api = {
   cleanerClean: (ids: string[]) => call<CleanResult>("cleaner_clean", () => mock.cleanResult(ids), { ids }),
   cleanerUndo: () => call<UndoResult>("cleaner_undo", () => ({ restored: 1, missing: 0 })),
   pickFolder: () => call<string | null>("pick_folder", () => "C:\\Users\\you\\Downloads\\old-stuff"),
+  spaceScan: (letter: string) => call<SpaceSummary | null>("space_scan", () => mockDelay(mock.spaceSummary, 1500), { letter }),
+  spaceCancel: () => call<void>("space_cancel", () => undefined),
+  spaceView: (letter: string, path: string[], width: number, height: number) =>
+    call<SpaceView | null>("space_view", () => mock.spaceView(width, height), { letter, path, width, height }),
+  spaceLargeFiles: (letter: string, minBytes: number) =>
+    call<LargeFile[] | null>("space_large_files", () => mock.largeFiles, { letter, minBytes }),
+  spaceSummary: (letter: string) => call<SpaceSummary | null>("space_summary", () => mock.spaceSummary, { letter }),
+  spaceReveal: (letter: string, path: string[]) => call<void>("space_reveal", () => undefined, { letter, path }),
   openMain: (tab?: Tab) => call<void>("open_main", () => undefined, { tab }),
   quit: () => call<void>("quit", () => undefined),
 };
