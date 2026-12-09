@@ -36,7 +36,20 @@ pub struct Dir {
     pub denied: bool,
 }
 
+/// Folders smaller than this never get a tile of their own, so they are not kept: their size and
+/// file count stay in the parent's totals and show in its "Files" tile. Cuts C: to a fraction.
+pub const KEEP_MIN: u64 = 1 << 20;
+
 impl Dir {
+    /// Drops subfolders under `min` bytes, all the way down.
+    pub fn prune(&mut self, min: u64) {
+        self.dirs.retain(|d| d.bytes >= min);
+        self.dirs.shrink_to_fit();
+        for d in &mut self.dirs {
+            d.prune(min);
+        }
+    }
+
     /// Files directly in this folder that are not in `big`.
     pub fn small(&self) -> (u64, u64) {
         let bytes = self.bytes - self.dirs.iter().map(|d| d.bytes).sum::<u64>() - self.big.iter().map(|f| f.1).sum::<u64>();
@@ -116,6 +129,22 @@ pub fn walk(path: &Path, name: Box<str>, cancel: &AtomicBool, progress: &Progres
 mod tests {
     use super::*;
     use crate::cleaner::walk::pool;
+
+    #[test]
+    fn prune_drops_small_folders_but_keeps_their_size() {
+        let leaf = |name: &str, bytes| Dir { name: name.into(), bytes, files: 1, ..Default::default() };
+        let mut root = Dir {
+            name: "C:".into(),
+            bytes: 3 << 20,
+            files: 3,
+            dirs: vec![Dir { dirs: vec![leaf("small", 10)], ..leaf("big", 2 << 20) }, leaf("tiny", 10)],
+            ..Default::default()
+        };
+        root.prune(KEEP_MIN);
+        assert_eq!(root.dirs.len(), 1);
+        assert!(root.dirs[0].dirs.is_empty());
+        assert_eq!(root.small(), ((3 << 20) - (2 << 20), 2), "the tiny folder counts as loose files");
+    }
 
     #[test]
     fn builds_a_sorted_tree_and_skips_junctions() {

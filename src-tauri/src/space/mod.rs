@@ -132,7 +132,9 @@ impl Space {
             return Ok(None);
         }
 
+        let mut root = root;
         let summary = summarize(letter, used, &root, start.elapsed().as_secs_f64());
+        root.prune(walk::KEEP_MIN);
         let _ = cache::save(&cache::dir(), &summary, &root);
         self.scans.lock().unwrap().insert(letter, Arc::new(Scan { root, summary: summary.clone() }));
         Ok(Some(summary))

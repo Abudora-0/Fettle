@@ -6,7 +6,7 @@ use std::fs::File;
 use std::io::{self, BufReader, BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
 
-use super::walk::Dir;
+use super::walk::{Dir, KEEP_MIN};
 use super::Summary;
 
 const MAGIC: &[u8; 5] = b"FTSP1";
@@ -105,10 +105,15 @@ fn get_dir(r: &mut impl Read) -> io::Result<Dir> {
     for _ in 0..nbig {
         big.push((get_str(r)?, u64::from_le_bytes(get(r)?)));
     }
-    let mut dirs = Vec::with_capacity(ndirs.min(1024));
+    let mut dirs = Vec::new();
     for _ in 0..ndirs {
-        dirs.push(get_dir(r)?);
+        // Older caches kept every folder.
+        let d = get_dir(r)?;
+        if d.bytes >= KEEP_MIN {
+            dirs.push(d);
+        }
     }
+    dirs.shrink_to_fit();
     Ok(Dir { name, bytes, files, dirs, big, denied })
 }
 
@@ -119,19 +124,25 @@ mod tests {
     #[test]
     fn tree_and_summary_round_trip() {
         let base = std::env::temp_dir().join(format!("fettle-space-cache-{}", std::process::id()));
-        let root = Dir {
+        const MB: u64 = 1 << 20;
+        let mut root = Dir {
             name: "C:".into(),
-            bytes: 900,
-            files: 3,
-            big: vec![("pagefile.sys".into(), 500)],
-            dirs: vec![Dir { name: "Users".into(), bytes: 400, files: 2, denied: true, ..Default::default() }],
+            bytes: 900 * MB,
+            files: 4,
+            big: vec![("pagefile.sys".into(), 500 * MB)],
+            dirs: vec![
+                Dir { name: "Users".into(), bytes: 400 * MB, files: 2, denied: true, ..Default::default() },
+                Dir { name: "tiny".into(), bytes: 1000, files: 1, ..Default::default() },
+            ],
             denied: false,
         };
-        let summary = Summary { letter: 'C', files: 3, bytes: 900, ..Default::default() };
+        let summary = Summary { letter: 'C', files: 4, bytes: 900 * MB, ..Default::default() };
         save(&base, &summary, &root).unwrap();
 
+        // Folders under 1 MB are left out when the tree is read back.
+        root.dirs.pop();
         assert_eq!(tree(&base, 'C').unwrap(), root);
-        assert_eq!(super::summary(&base, 'C').unwrap().bytes, 900);
+        assert_eq!(super::summary(&base, 'C').unwrap().bytes, 900 * MB);
         assert!(super::summary(&base, 'D').is_none());
 
         std::fs::write(base.join("C.bin"), b"FTSP1\x02\x00").unwrap();
