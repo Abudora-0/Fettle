@@ -1,3 +1,4 @@
+pub mod backup;
 pub mod battery;
 pub mod cleaner;
 pub mod config;
@@ -205,6 +206,46 @@ async fn charge_limit_set(limit: fettle_proto::ChargeLimit) -> Result<fettle_pro
 }
 
 #[tauri::command]
+async fn backup_status(app: AppHandle) -> Result<backup::Status, String> {
+    let cfg = app.state::<AppState>().config.lock().unwrap().backup.clone();
+    let busy = app.state::<backup::Backup>().busy();
+    blocking(move || backup::status(&cfg, busy)).await
+}
+
+#[tauri::command]
+async fn backup_run(app: AppHandle) -> Result<backup::Report, String> {
+    let cfg = app.state::<AppState>().config.lock().unwrap().backup.clone();
+    let handle = app.clone();
+    let report = blocking(move || {
+        handle.state::<backup::Backup>().run(&cfg, |p| {
+            let _ = handle.emit("backup-progress", p);
+        })
+    })
+    .await??;
+    backup::save_last(&report);
+    Ok(report)
+}
+
+#[tauri::command]
+fn backup_cancel(state: State<backup::Backup>) {
+    state.cancel();
+}
+
+#[tauri::command]
+async fn backup_open_passwords(browser: String) -> Result<(), String> {
+    blocking(move || backup::browsers::open_passwords(&browser)).await?
+}
+
+/// Opens the backup folder of this PC, or the destination if nothing is there yet.
+#[tauri::command]
+fn backup_reveal(state: State<AppState>) -> Result<(), String> {
+    let dest = state.config.lock().unwrap().backup.destination.clone().ok_or("No backup place chosen")?;
+    let root = backup::root(&dest);
+    let open = if root.is_dir() { root } else { dest };
+    std::process::Command::new("explorer.exe").arg(open).spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 fn get_config(state: State<AppState>) -> Config {
     state.config.lock().unwrap().clone()
 }
@@ -264,6 +305,7 @@ pub fn run() {
         .manage(AppState::new(cfg))
         .manage(cleaner::Cleaner::default())
         .manage(space::Space::default())
+        .manage(backup::Backup::default())
         .invoke_handler(tauri::generate_handler![
             battery_snapshot,
             battery_history,
@@ -285,6 +327,11 @@ pub fn run() {
             alerts_paused,
             set_alerts_paused,
             open_main,
+            backup_status,
+            backup_run,
+            backup_cancel,
+            backup_open_passwords,
+            backup_reveal,
             cleaner::commands::cleaner_scan,
             cleaner::commands::cleaner_cancel,
             cleaner::commands::cleaner_last,

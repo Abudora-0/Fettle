@@ -14,6 +14,26 @@ pub struct Config {
     pub cleaner: Cleaner,
     pub drive_warnings: bool,
     pub weekly_cleanup_reminder: bool,
+    pub backup: Backup,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct Backup {
+    /// Where backups go, best on another drive or a USB stick.
+    pub destination: Option<PathBuf>,
+    /// Folders copied on every backup. New and changed files only, nothing is ever deleted.
+    pub folders: Vec<PathBuf>,
+    pub apps: bool,
+    pub browsers: bool,
+    pub wifi: bool,
+    pub weekly: bool,
+}
+
+impl Default for Backup {
+    fn default() -> Self {
+        Self { destination: None, folders: Vec::new(), apps: true, browsers: true, wifi: true, weekly: false }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -56,6 +76,7 @@ impl Default for Config {
             cleaner: Cleaner::default(),
             drive_warnings: true,
             weekly_cleanup_reminder: false,
+            backup: Backup::default(),
         }
     }
 }

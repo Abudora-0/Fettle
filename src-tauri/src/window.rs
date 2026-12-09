@@ -7,7 +7,7 @@ pub const FLYOUT: &str = "flyout";
 
 const FLYOUT_W: f64 = 420.0;
 const FLYOUT_H: f64 = 700.0;
-const TABS: [&str; 6] = ["overview", "battery", "cleaner", "drives", "space", "settings"];
+const TABS: [&str; 7] = ["overview", "battery", "cleaner", "drives", "space", "backup", "settings"];
 
 pub fn open_main(app: &AppHandle, tab: Option<&str>) -> tauri::Result<()> {
     close_flyout(app);
