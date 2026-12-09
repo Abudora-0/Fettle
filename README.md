@@ -1,58 +1,89 @@
-# fettle
+<p align="center">
+  <img src="assets/logo.svg" width="128" height="128" alt="Fettle logo: a lavender dot inside a mint ring on a dark rounded square">
+</p>
 
-A small Windows utility that keeps a laptop in fine fettle:
+<h1 align="center">Fettle</h1>
 
-- **Battery:** health, wear per month, charge alerts at your thresholds, and the firmware charge limit where the laptop has one.
-- **Cleaner:** old node_modules, Ren'Py saves, old screenshots and your own folder rules. Dry run first, Recycle Bin by default, Undo.
-- **Drives:** health from Windows and full SMART through the helper, a read test, background checks every 30 minutes.
-- **Space:** a treemap of a whole drive, drill down, files over 1 GB.
-- **Backup:** installed apps with a winget reinstall file, browser bookmarks and extensions, Wi-Fi names, and one way copies of your folders, weekly if you like. Passwords stay in the browser: fettle opens its export page instead.
+<p align="center">
+  A small Windows tray app that keeps your laptop in fine fettle.<br>
+  <a href="https://fettle-sable.vercel.app">Website</a> ·
+  <a href="https://github.com/Abudora-0/Fettle/releases/latest">Download</a> ·
+  <a href="#develop">Build it yourself</a>
+</p>
 
-fettle lives in the tray. The window is created when you open it and destroyed when you close it, so the resident process stays tiny (about 2 MB). Nothing leaves the PC: no network calls, no telemetry, no account.
+## What's inside
 
-Windows 10 and 11, x64.
+Fettle sits in the tray and does five jobs, one tab each.
+
+- Battery: health, wear per month, charge alerts at the limits you pick, and the firmware charge limit on laptops that have one. Dell is the one tested so far.
+- Cleaner: old `node_modules`, Ren'Py saves, old screenshots and folder rules of your own. It shows a dry run first, sends things to the Recycle Bin by default and has an Undo.
+- Drives: health from Windows and full SMART through the helper, a read test, and a background check every 30 minutes.
+- Space: a treemap of a whole drive you can click into, plus every file over 1 GB.
+- Backup: installed apps with a winget reinstall file, browser bookmarks and extensions, Wi-Fi names, and one way copies of your folders, weekly if you like. Passwords stay in the browser, so Fettle opens each browser's export page instead of reading them.
+
+The window is created when you open it and destroyed when you close it, so the process that stays resident is tiny (about 2 MB). Nothing leaves the PC. There are no network calls, no telemetry and no account.
+
+<p align="center">
+  <img src="assets/screenshots/overview.png" width="49%" alt="The Overview tab with battery health at 87 percent and cards for the cleaner, drives and space">
+  <img src="assets/screenshots/space.png" width="49%" alt="The Space tab showing a treemap of folders on drive C">
+</p>
+<p align="center"><sub>Screenshots are from the browser preview, which runs on sample data.</sub></p>
+
+<p align="center">
+  <a href="https://github.com/Abudora-0/Fettle/actions/workflows/ci.yml"><img src="https://github.com/Abudora-0/Fettle/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <a href="https://github.com/Abudora-0/Fettle/releases/latest"><img src="https://img.shields.io/github/v/release/Abudora-0/Fettle?color=2A2450&labelColor=CFC6F5&label=release" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2A2450?labelColor=BDE8D3" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-2A2450?labelColor=BFDDF4&logo=windows11&logoColor=2A2450" alt="Windows 10 and 11">
+  <img src="https://img.shields.io/badge/Tauri-2-2A2450?labelColor=F5E39B&logo=tauri&logoColor=2A2450" alt="Tauri 2">
+  <img src="https://img.shields.io/badge/Rust-stable-2A2450?labelColor=F6D2B8&logo=rust&logoColor=2A2450" alt="Rust">
+  <img src="https://img.shields.io/badge/React-TypeScript-2A2450?labelColor=F2C6D3&logo=react&logoColor=2A2450" alt="React and TypeScript">
+  <a href="https://fettle-sable.vercel.app"><img src="https://img.shields.io/badge/website-fettle--sable.vercel.app-2A2450?labelColor=CFC6F5" alt="Website"></a>
+</p>
 
 ## Install
 
-Two builds come out of `npm run release`, both in `release/`:
+Grab a build from the [releases page](https://github.com/Abudora-0/Fettle/releases/latest) or from the [website](https://fettle-sable.vercel.app). Windows 10 and 11, x64.
 
-- `fettle_<version>_x64-setup.exe`: installer for the current user, no admin needed. Adds a Start menu entry and an uninstaller.
-- `fettle_<version>_portable.zip`: unzip anywhere and run `fettle.exe`. Keep `fettle-helper.exe` next to it.
+- `fettle_<version>_x64-setup.exe` installs for the current user and needs no admin. It adds a Start menu entry and an uninstaller.
+- `fettle_<version>_portable.zip` runs from any folder. Keep `fettle-helper.exe` next to `fettle.exe`.
 
-Settings live in `%APPDATA%\fettle`, caches (space scans, cleanup logs) in `%LOCALAPPDATA%\fettle`.
+The builds are not code signed yet, so SmartScreen may ask you to confirm on the first run.
+
+Settings live in `%APPDATA%\fettle`. Caches such as space scans and cleanup logs live in `%LOCALAPPDATA%\fettle`.
 
 ### The helper
 
-A few jobs need admin rights: the charge limit and raw SMART reads. `fettle-helper.exe` does only those, over a pipe only your account can open, and quits after a minute. Without installing it, Windows asks each time it starts.
+A few jobs need admin rights: the charge limit and raw SMART reads. `fettle-helper.exe` does only those, over a pipe that only your account can open, and it quits after a minute. If you never install it, Windows asks each time it starts.
 
-**Settings, Install helper** asks once more, then copies the helper to `Program Files\fettle` and adds a start task for your account, so drives are also checked in the background. **Remove helper** undoes both. Remove it before uninstalling fettle, since the uninstaller runs without admin rights and cannot.
+Settings, Install helper asks once more, then copies the helper to `Program Files\fettle` and adds a start task for your account, so drives are also checked in the background. Remove helper undoes both. Remove it before uninstalling Fettle, because the uninstaller runs without admin rights and cannot.
 
 ## Stack
 
-- Tauri 2 (Rust core, WebView2 UI)
-- React, Vite, TypeScript, plain CSS with tokens. No UI framework, no chart library.
-- `crates/fettle-helper`: the elevated helper for the charge limit, raw SMART reads and the read test.
-- `crates/fettle-proto`: the JSON lines protocol between the two.
+- Tauri 2 with a Rust core and a WebView2 UI.
+- React, Vite and TypeScript with plain CSS and design tokens. No UI framework and no chart library.
+- `crates/fettle-helper` is the elevated helper for the charge limit, raw SMART reads and the read test.
+- `crates/fettle-proto` is the JSON lines protocol between the two.
+- `site/` is the landing page, plain HTML, CSS and a little JavaScript, deployed on Vercel.
 
 ## Develop
 
-Needs Node 24, Rust stable (MSVC) and WebView2 (built into Windows 11).
+You need Node 24, Rust stable (MSVC) and WebView2, which Windows 11 already has.
 
 ```
 npm install
 npm run tauri dev
 ```
 
-`npm run dev` alone serves the UI in a browser with mock data. Add `?view=flyout` to see the tray flyout.
+`npm run dev` alone serves the UI in a browser with sample data. Add `?view=flyout` to see the tray flyout.
 
-Spike report of what this machine exposes:
+A report of what your machine exposes:
 
 ```
 cargo build -p fettle
 target\debug\fettle.exe --spike
 ```
 
-Command line: `fettle --tray` starts in the tray only (used by autostart), `fettle --tab space` opens a tab.
+Command line: `fettle --tray` starts in the tray only (autostart uses it), and `fettle --tab space` opens a tab.
 
 ## Release
 
@@ -60,7 +91,7 @@ Command line: `fettle --tray` starts in the tray only (used by autostart), `fett
 npm run release
 ```
 
-Builds `fettle-helper` and fettle with full LTO (slow on a laptop), the NSIS installer with the helper inside, and the portable zip. See `scripts/release.mjs`.
+This builds `fettle-helper` and Fettle with full LTO, which is slow on a laptop, then the NSIS installer with the helper inside, and the portable zip. Both land in `release/`. See `scripts/release.mjs`.
 
 Memory against the budget:
 
@@ -78,18 +109,18 @@ cargo test --workspace
 
 ## Rules for this repo
 
-1. **No em dashes or en dashes** anywhere: code, comments, docs, UI text, commit messages. `scripts/check-no-emdash.mjs` enforces it in the pre-commit hook and in CI.
-2. **Only the owner appears as an author.** No co-author lines, no "generated with" lines, no tool credits in commits, PRs or files. `.githooks/commit-msg` rejects them. Run `git config core.hooksPath .githooks` after cloning.
+1. No em dashes or en dashes anywhere: code, comments, docs, UI text, commit messages. `scripts/check-no-emdash.mjs` enforces it in the pre-commit hook and in CI.
+2. Only the owner appears as an author. No co-author lines, no "generated with" lines, no tool credits in commits, PRs or files. `.githooks/commit-msg` rejects them. Run `git config core.hooksPath .githooks` after cloning.
 3. Small commits, one concern each, imperative subject under 60 characters.
 4. Decisions go in `docs/decisions.md`, progress per milestone in `docs/progress.md`.
 
 ## Docs
 
-- `docs/dell-spike.md`: what the M0 spike found on the owner's laptop
-- `docs/perf.md`: memory and CPU against the budget
-- `docs/progress.md`: milestones and differences from the design
-- `docs/decisions.md`: calls made along the way
+- `docs/dell-spike.md`: what the first spike found on the owner's laptop.
+- `docs/perf.md`: memory and CPU against the budget.
+- `docs/progress.md`: milestones and differences from the design.
+- `docs/decisions.md`: calls made along the way.
 
-## Fonts
+## License and fonts
 
-Bricolage Grotesque, Instrument Sans and Azeret Mono, bundled under the SIL Open Font License. See `src/assets/fonts/OFL.txt`.
+Fettle is MIT licensed, see [LICENSE](LICENSE). The type is Bricolage Grotesque, Instrument Sans and Azeret Mono, bundled under the SIL Open Font License. See `src/assets/fonts/OFL.txt`.
