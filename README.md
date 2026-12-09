@@ -1,14 +1,37 @@
 # fettle
 
-A small Windows utility that keeps a laptop in fine fettle: battery health with charge alerts and limits, a cleaner for node_modules, Ren'Py saves, old screenshots and custom folders, drive health, and a space map.
+A small Windows utility that keeps a laptop in fine fettle:
 
-fettle lives in the tray. The window is created when you open it and destroyed when you close it, so the resident process stays tiny. Nothing leaves the PC: no network calls, no telemetry, no account.
+- **Battery:** health, wear per month, charge alerts at your thresholds, and the firmware charge limit where the laptop has one.
+- **Cleaner:** old node_modules, Ren'Py saves, old screenshots and your own folder rules. Dry run first, Recycle Bin by default, Undo.
+- **Drives:** health from Windows and full SMART through the helper, a read test, background checks every 30 minutes.
+- **Space:** a treemap of a whole drive, drill down, files over 1 GB.
+- **Backup:** installed apps with a winget reinstall file, browser bookmarks and extensions, Wi-Fi names, and one way copies of your folders, weekly if you like. Passwords stay in the browser: fettle opens its export page instead.
+
+fettle lives in the tray. The window is created when you open it and destroyed when you close it, so the resident process stays tiny (about 2 MB). Nothing leaves the PC: no network calls, no telemetry, no account.
+
+Windows 10 and 11, x64.
+
+## Install
+
+Two builds come out of `npm run release`, both in `release/`:
+
+- `fettle_<version>_x64-setup.exe`: installer for the current user, no admin needed. Adds a Start menu entry and an uninstaller.
+- `fettle_<version>_portable.zip`: unzip anywhere and run `fettle.exe`. Keep `fettle-helper.exe` next to it.
+
+Settings live in `%APPDATA%\fettle`, caches (space scans, cleanup logs) in `%LOCALAPPDATA%\fettle`.
+
+### The helper
+
+A few jobs need admin rights: the charge limit and raw SMART reads. `fettle-helper.exe` does only those, over a pipe only your account can open, and quits after a minute. Without installing it, Windows asks each time it starts.
+
+**Settings, Install helper** asks once more, then copies the helper to `Program Files\fettle` and adds a start task for your account, so drives are also checked in the background. **Remove helper** undoes both. Remove it before uninstalling fettle, since the uninstaller runs without admin rights and cannot.
 
 ## Stack
 
 - Tauri 2 (Rust core, WebView2 UI)
 - React, Vite, TypeScript, plain CSS with tokens. No UI framework, no chart library.
-- `crates/fettle-helper`: an elevated helper started with a UAC prompt only for charge limit, raw SMART reads and the MFT scan.
+- `crates/fettle-helper`: the elevated helper for the charge limit, raw SMART reads and the read test.
 - `crates/fettle-proto`: the JSON lines protocol between the two.
 
 ## Develop
@@ -27,6 +50,22 @@ Spike report of what this machine exposes:
 ```
 cargo build -p fettle
 target\debug\fettle.exe --spike
+```
+
+Command line: `fettle --tray` starts in the tray only (used by autostart), `fettle --tab space` opens a tab.
+
+## Release
+
+```
+npm run release
+```
+
+Builds `fettle-helper` and fettle with full LTO (slow on a laptop), the NSIS installer with the helper inside, and the portable zip. See `scripts/release.mjs`.
+
+Memory against the budget:
+
+```
+powershell -File scripts/measure-memory.ps1 -Tab space
 ```
 
 ## Checks
