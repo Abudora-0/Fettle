@@ -204,9 +204,64 @@ export interface Config {
   };
   drive_warnings: boolean;
   weekly_cleanup_reminder: boolean;
+  backup: {
+    destination: string | null;
+    folders: string[];
+    apps: boolean;
+    browsers: boolean;
+    wifi: boolean;
+    weekly: boolean;
+  };
 }
 
-export type Tab = "overview" | "battery" | "cleaner" | "drives" | "space" | "settings";
+export type Tab = "overview" | "battery" | "cleaner" | "drives" | "space" | "backup" | "settings";
+
+export interface BackupReport {
+  finishedAt: number;
+  secs: number;
+  snapshot: string;
+  apps: number;
+  winget: boolean;
+  browsers: string[];
+  wifi: number;
+  filesCopied: number;
+  bytesCopied: number;
+  filesUnchanged: number;
+  failures: string[];
+  cancelled: boolean;
+}
+
+export interface BrowserProfile {
+  dir: string;
+  name: string;
+  /** null for Firefox, whose bookmark backups are compressed. */
+  bookmarks: number | null;
+  extensions: { name: string; id: string; version: string }[];
+}
+
+export interface BrowserInfo {
+  id: string;
+  name: string;
+  profiles: BrowserProfile[];
+  canOpen: boolean;
+}
+
+export interface BackupStatus {
+  last: BackupReport | null;
+  destination: { path: string; ready: boolean; free: number | null; onSystemDrive: boolean } | null;
+  folders: { path: string; exists: boolean }[];
+  apps: number;
+  winget: boolean;
+  browsers: BrowserInfo[];
+  wifi: number;
+  busy: boolean;
+}
+
+export interface BackupProgress {
+  step: "apps" | "browsers" | "wifi" | "folders";
+  files: number;
+  bytes: number;
+}
 
 export type DriveStatus = "healthy" | "warning" | "failing" | "nodata";
 

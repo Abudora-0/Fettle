@@ -1,5 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
+  BackupReport,
+  BackupStatus,
   BatteryHistory,
   BatterySnapshot,
   ChargeLimit,
@@ -60,6 +62,14 @@ export const api = {
     call<LargeFile[] | null>("space_large_files", () => mock.largeFiles, { letter, minBytes }),
   spaceSummary: (letter: string) => call<SpaceSummary | null>("space_summary", () => mock.spaceSummary, { letter }),
   spaceReveal: (letter: string, path: string[]) => call<void>("space_reveal", () => undefined, { letter, path }),
+  backupStatus: (cfg: Config) => call<BackupStatus>("backup_status", () => mockDelay(mock.backupStatus(cfg), 300)),
+  backupRun: () =>
+    call<BackupReport>("backup_run", () =>
+      mockDelay({ ...mock.backupReport, finishedAt: Math.round(Date.now() / 1000), filesCopied: 3, bytesCopied: 1_200_000 }, 2000),
+    ),
+  backupCancel: () => call<void>("backup_cancel", () => undefined),
+  backupOpenPasswords: (browser: string) => call<void>("backup_open_passwords", () => undefined, { browser }),
+  backupReveal: () => call<void>("backup_reveal", () => undefined),
   openMain: (tab?: Tab) => call<void>("open_main", () => undefined, { tab }),
   quit: () => call<void>("quit", () => undefined),
 };

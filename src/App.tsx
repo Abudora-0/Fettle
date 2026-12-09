@@ -11,6 +11,7 @@ import { Battery } from "./screens/Battery";
 import { Cleaner } from "./screens/Cleaner";
 import { Drives } from "./screens/Drives";
 import { Space } from "./screens/Space";
+import { Backup } from "./screens/Backup";
 import { Settings } from "./screens/Settings";
 
 const TABS: { id: Tab; label: string; color: string }[] = [
@@ -19,6 +20,7 @@ const TABS: { id: Tab; label: string; color: string }[] = [
   { id: "cleaner", label: "Cleaner", color: "var(--butter)" },
   { id: "drives", label: "Drives", color: "var(--sky)" },
   { id: "space", label: "Space", color: "var(--pink)" },
+  { id: "backup", label: "Backup", color: "var(--peach)" },
   { id: "settings", label: "Settings", color: "var(--white)" },
 ];
 
@@ -52,11 +54,12 @@ export function App() {
             type="button"
             className={`tab${t.id === "settings" ? " settings" : ""}`}
             aria-current={t.id === tab ? "page" : undefined}
+            aria-label={t.id === "settings" ? t.label : undefined}
             style={{ "--tab": t.color, zIndex: TABS.length - 1 - i } as CSSProperties}
             onClick={() => setTab(t.id)}
           >
             {t.id === "settings" && <Gear />}
-            {t.label}
+            <span className="tab-label">{t.label}</span>
             {t.id !== tab && metrics[t.id] && <span className="metric">{metrics[t.id]}</span>}
           </button>
         ))}
@@ -69,6 +72,7 @@ export function App() {
         {tab === "battery" && <Battery />}
         {tab === "cleaner" && <Cleaner />}
         {tab === "drives" && <Drives />}
+        {tab === "backup" && <Backup />}
         {tab === "space" && <Space go={setTab} />}
         {tab === "settings" && <Settings />}
       </main>

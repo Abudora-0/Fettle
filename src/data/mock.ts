@@ -2,6 +2,8 @@
 // the parts the browser cannot reach.
 
 import type {
+  BackupReport,
+  BackupStatus,
   BatteryHistory,
   BatterySnapshot,
   ChargeLimitInfo,
@@ -144,6 +146,14 @@ export const config: Config = {
   },
   drive_warnings: true,
   weekly_cleanup_reminder: false,
+  backup: {
+    destination: "E:\\",
+    folders: ["C:\\Users\\you\\Documents", "D:\\Code\\notes"],
+    apps: true,
+    browsers: true,
+    wifi: true,
+    weekly: true,
+  },
 };
 
 /** Monthly full charge capacity in % of design, oldest first. */
@@ -332,3 +342,50 @@ export const largeFiles: LargeFile[] = [
   { path: ["Users", "you", "Videos", "trip-2025.mp4"], bytes: 3.4 * GiB, category: "media" },
   { path: ["Users", "you", "Downloads", "ubuntu-24.04.iso"], bytes: 2.6 * GiB, category: "downloads" },
 ];
+
+const ext = (name: string, id: string) => ({ name, id, version: "1.0" });
+
+export const backupReport: BackupReport = {
+  finishedAt: Math.round(Date.now() / 1000) - 6 * 86400,
+  secs: 41,
+  snapshot: "E:\\fettle backup\\LAPTOP\\snapshots\\2026-12-03 2100",
+  apps: 142,
+  winget: true,
+  browsers: ["Brave, Default: 312 bookmarks, 9 extensions", "Edge, Default: 14 bookmarks, 1 extensions"],
+  wifi: 20,
+  filesCopied: 37,
+  bytesCopied: 214_000_000,
+  filesUnchanged: 4120,
+  failures: [],
+  cancelled: false,
+};
+
+export function backupStatus(cfg: Config): BackupStatus {
+  return {
+    last: backupReport,
+    destination: cfg.backup.destination
+      ? { path: cfg.backup.destination, ready: true, free: 412e9, onSystemDrive: cfg.backup.destination.startsWith("C") }
+      : null,
+    folders: cfg.backup.folders.map((path) => ({ path, exists: true })),
+    apps: 142,
+    winget: true,
+    browsers: [
+      {
+        id: "brave",
+        name: "Brave",
+        canOpen: true,
+        profiles: [
+          {
+            dir: "Default",
+            name: "Person 1",
+            bookmarks: 312,
+            extensions: [ext("uBlock Origin", "a"), ext("Bitwarden", "b"), ext("Dark Reader", "c")],
+          },
+        ],
+      },
+      { id: "edge", name: "Edge", canOpen: true, profiles: [{ dir: "Default", name: "Profile 1", bookmarks: 14, extensions: [] }] },
+    ],
+    wifi: 20,
+    busy: false,
+  };
+}

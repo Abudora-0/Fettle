@@ -173,6 +173,20 @@ input:focus-visible {
   padding: 0 28px;
 }
 
+/* Seven tabs need the room: on narrow windows Settings is just the gear. */
+@media (max-width: 1120px) {
+  .tab {
+    padding: 0 18px 0 24px;
+  }
+  .tab.settings .tab-label {
+    display: none;
+  }
+  .tab.settings,
+  .tab.settings[aria-current="page"] {
+    padding: 0 18px;
+  }
+}
+
 .panel {
   background: var(--panel);
   border-radius: var(--r-panel);
