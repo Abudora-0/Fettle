@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
+  HelperInstall,
   BackupReport,
   BackupStatus,
   BatteryHistory,
@@ -26,6 +27,8 @@ export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in
 function mockDelay<T>(value: T, ms: number): Promise<T> {
   return new Promise((resolve) => setTimeout(() => resolve(value), ms));
 }
+
+const mockHelper: { state: HelperInstall } = { state: "notInstalled" };
 
 async function call<T>(cmd: string, fallback: () => T | Promise<T>, args?: Record<string, unknown>): Promise<T> {
   if (!inTauri) return fallback();
@@ -62,6 +65,9 @@ export const api = {
     call<LargeFile[] | null>("space_large_files", () => mock.largeFiles, { letter, minBytes }),
   spaceSummary: (letter: string) => call<SpaceSummary | null>("space_summary", () => mock.spaceSummary, { letter }),
   spaceReveal: (letter: string, path: string[]) => call<void>("space_reveal", () => undefined, { letter, path }),
+  helperStatus: () => call<HelperInstall>("helper_status", () => mockHelper.state),
+  helperInstall: (install: boolean) =>
+    call<HelperInstall>("helper_install", () => mockDelay((mockHelper.state = install ? "installed" : "notInstalled"), 1200), { install }),
   backupStatus: (cfg: Config) => call<BackupStatus>("backup_status", () => mockDelay(mock.backupStatus(cfg), 300)),
   backupRun: () =>
     call<BackupReport>("backup_run", () =>

@@ -110,7 +110,7 @@ function DriveDetail({ d }: { d: DriveView }) {
           style={{ "--btn-fg": "var(--sky)" } as CSSProperties}
           onClick={recheck}
           disabled={checking}
-          title="Reads SMART through the helper. Windows asks for permission once."
+          title="Reads SMART through the helper. Windows asks first unless the helper is installed in Settings."
         >
           <Refresh color="var(--sky)" />
           {checking ? "Checking..." : "Recheck"}
@@ -217,7 +217,7 @@ function DriveDetail({ d }: { d: DriveView }) {
               ? d.status === "nodata"
                 ? "This drive does not pass SMART data through."
                 : `The drive did not answer: ${d.smartError}.`
-              : "Press Recheck to read the full attribute table through the helper. Windows asks for permission once."}
+              : "Press Recheck to read the full attribute table through the helper. Windows asks first unless the helper is installed in Settings."}
           </div>
         )}
       </div>
@@ -310,7 +310,7 @@ function ReadTest({ d }: { d: DriveView }) {
               className="btn"
               style={{ height: 42, "--btn-fg": "var(--sky)" } as CSSProperties}
               onClick={start}
-              title="Reads 128 spots across the drive. Nothing is written. Windows asks for permission once."
+              title="Reads 128 spots across the drive. Nothing is written. Windows asks first unless the helper is installed in Settings."
             >
               {last ? "Run again" : "Run read test"}
             </button>

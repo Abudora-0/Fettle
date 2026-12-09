@@ -1,10 +1,10 @@
-import { useEffect, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
 import { useData } from "../state";
 import { api, inTauri } from "../lib/api";
-import type { Config } from "../lib/types";
+import type { Config, HelperInstall } from "../lib/types";
 import { Card, Eyebrow, Setting, Stepper, SwitchSetting } from "../components/ui";
-import { Logo, NoDataMark, Shield } from "../components/icons";
+import { HealthyMark, Logo, NoDataMark, Shield, WarningMark } from "../components/icons";
 
 const AGE_STEPS = [7, 14, 30, 60, 90, 180];
 
@@ -76,27 +76,7 @@ export function Settings() {
         />
       </Card>
 
-      <Card bg="var(--lavender)" padding="26px 28px" flex="1 1 420px" label="Helper">
-        <div className="card-head">
-          <Eyebrow>Helper</Eyebrow>
-          <span className="status">
-            <NoDataMark />
-            Not installed
-          </span>
-        </div>
-        <div className="b" style={{ fontSize: 26, fontWeight: 700, lineHeight: 1.15 }}>
-          A small second program, only for the jobs that need admin rights.
-        </div>
-        <div style={{ fontSize: 14.5, lineHeight: 1.55 }}>
-          Charge limit, drive health on some disks, and the fast space scan. Windows asks once. Everything else works without it.
-        </div>
-        <div>
-          <button type="button" className="btn" style={{ "--btn-fg": "var(--lavender)" } as CSSProperties}>
-            <Shield color="var(--lavender)" />
-            Install helper
-          </button>
-        </div>
-      </Card>
+      <HelperCard />
 
       <Card bg="var(--ground)" padding="26px 28px" gap={4} flex="1 1 420px" label="Notifications">
         <Eyebrow>Notifications</Eyebrow>
@@ -194,5 +174,90 @@ export function Settings() {
         </div>
       </Card>
     </>
+  );
+}
+
+const HELPER_STATUS: Record<HelperInstall, string> = {
+  notInstalled: "Not installed",
+  installed: "Installed",
+  outdated: "Needs an update",
+};
+
+function HelperCard() {
+  const [state, setState] = useState<HelperInstall | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api.helperStatus().then(setState).catch((e) => setError(String(e)));
+  }, []);
+
+  const change = async (install: boolean) => {
+    setBusy(true);
+    setError(null);
+    try {
+      setState(await api.helperInstall(install));
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const installed = state === "installed" || state === "outdated";
+  return (
+    <Card bg="var(--lavender)" padding="26px 28px" flex="1 1 420px" label="Helper">
+      <div className="card-head">
+        <Eyebrow>Helper</Eyebrow>
+        {state && (
+          <span className="status">
+            {state === "installed" ? <HealthyMark /> : state === "outdated" ? <WarningMark /> : <NoDataMark />}
+            {HELPER_STATUS[state]}
+          </span>
+        )}
+      </div>
+      <div className="b" style={{ fontSize: 26, fontWeight: 700, lineHeight: 1.15 }}>
+        A small second program, only for the jobs that need admin rights.
+      </div>
+      <div style={{ fontSize: 14.5, lineHeight: 1.55 }}>
+        {installed
+          ? "Drive health and the charge limit work without asking, and drives are checked in the background. It only does those jobs and closes after a minute."
+          : "Drive health and the charge limit need it. Without installing, Windows asks each time. Install once and Windows asks one last time, then drives are also checked in the background."}
+      </div>
+      {state === "outdated" && (
+        <div className="m" style={{ fontSize: 11.5, lineHeight: 1.5 }}>
+          This copy came with an older fettle. Update it so both speak the same language.
+        </div>
+      )}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
+        {state !== "installed" && (
+          <button
+            type="button"
+            className="btn"
+            style={{ "--btn-fg": "var(--lavender)" } as CSSProperties}
+            disabled={busy || state === null}
+            onClick={() => void change(true)}
+          >
+            <Shield color="var(--lavender)" />
+            {busy ? "Waiting for Windows..." : state === "outdated" ? "Update helper" : "Install helper"}
+          </button>
+        )}
+        {installed && (
+          <button type="button" className="link-btn" disabled={busy} onClick={() => void change(false)}>
+            {busy && state === "installed" ? "Removing..." : "Remove helper"}
+          </button>
+        )}
+      </div>
+      <div className="m" style={{ fontSize: 11, lineHeight: 1.5 }}>
+        {installed
+          ? "Lives in Program Files with a start task for your account only. Remove it here at any time."
+          : "Windows shows a prompt from fettle-helper. It copies itself to Program Files and adds a start task for your account only."}
+      </div>
+      {error && (
+        <div className="m" role="status" style={{ fontSize: 11.5, color: "var(--rose)", fontWeight: 600 }}>
+          {error}
+        </div>
+      )}
+    </Card>
   );
 }

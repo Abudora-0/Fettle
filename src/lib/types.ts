@@ -216,6 +216,8 @@ export interface Config {
 
 export type Tab = "overview" | "battery" | "cleaner" | "drives" | "space" | "backup" | "settings";
 
+export type HelperInstall = "notInstalled" | "installed" | "outdated";
+
 export interface BackupReport {
   finishedAt: number;
   secs: number;
