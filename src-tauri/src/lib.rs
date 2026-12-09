@@ -303,13 +303,18 @@ pub fn spike_report() -> serde_json::Value {
     })
 }
 
+/// `fettle --tab space` opens the window on that tab. Unknown names fall back to Overview.
+fn tab_arg(args: &[String]) -> Option<String> {
+    args.iter().position(|a| a == "--tab").and_then(|i| args.get(i + 1)).cloned()
+}
+
 pub fn run() {
     crash::install();
     let cfg = config::load();
 
     let app = tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            let _ = window::open_main(app, None);
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            let _ = window::open_main(app, tab_arg(&args).as_deref());
         }))
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--tray"])))
         .manage(AppState::new(cfg))
@@ -359,7 +364,8 @@ pub fn run() {
             drives::watch::start(app.handle());
             // Started by hand: show the window. Started by autostart: stay in the tray.
             if !std::env::args().any(|a| a == "--tray") {
-                window::open_main(app.handle(), None)?;
+                let args: Vec<String> = std::env::args().collect();
+                window::open_main(app.handle(), tab_arg(&args).as_deref())?;
             }
             Ok(())
         })
