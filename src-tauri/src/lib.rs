@@ -7,6 +7,7 @@ pub mod helper;
 pub mod memory;
 pub mod notify;
 pub mod picker;
+pub mod space;
 pub mod tray;
 pub mod window;
 
@@ -115,6 +116,65 @@ fn drives_read_test_cancel() {
     drives::readtest::cancel();
 }
 
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SpaceProgress {
+    letter: char,
+    files: u64,
+    bytes: u64,
+}
+
+/// Walks a whole drive. Returns None when the scan was stopped.
+#[tauri::command]
+async fn space_scan(app: AppHandle, letter: char) -> Result<Option<space::Summary>, String> {
+    blocking(move || {
+        let summary = app.state::<space::Space>().scan(letter, |files, bytes| {
+            let _ = app.emit("space-progress", SpaceProgress { letter, files, bytes });
+        })?;
+        if summary.is_some() {
+            let _ = app.emit("space-changed", ());
+        }
+        Ok(summary)
+    })
+    .await?
+}
+
+#[tauri::command]
+fn space_cancel(state: State<space::Space>) {
+    state.cancel();
+}
+
+#[tauri::command]
+async fn space_view(app: AppHandle, letter: char, path: Vec<String>, width: f64, height: f64) -> Result<Option<space::View>, String> {
+    blocking(move || app.state::<space::Space>().view(letter, &path, width, height)).await
+}
+
+#[tauri::command]
+async fn space_large_files(app: AppHandle, letter: char, min_bytes: u64) -> Result<Option<Vec<space::LargeFile>>, String> {
+    blocking(move || app.state::<space::Space>().large_files(letter, min_bytes)).await
+}
+
+#[tauri::command]
+fn space_summary(letter: char) -> Option<space::Summary> {
+    space::summary(letter)
+}
+
+/// Opens Explorer with the item selected. Only paths the last scan saw are accepted.
+#[tauri::command]
+async fn space_reveal(app: AppHandle, letter: char, path: Vec<String>) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    blocking(move || {
+        let full = app.state::<space::Space>().resolve(letter, &path).ok_or("That item is not in the last scan.")?;
+        // Windows names cannot contain quotes, so quoting the path is enough.
+        std::process::Command::new("explorer.exe")
+            .raw_arg(format!("/select,\"{}\"", full.display()))
+            .spawn()
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    })
+    .await?
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct SystemInfo {
@@ -203,6 +263,7 @@ pub fn run() {
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--tray"])))
         .manage(AppState::new(cfg))
         .manage(cleaner::Cleaner::default())
+        .manage(space::Space::default())
         .invoke_handler(tauri::generate_handler![
             battery_snapshot,
             battery_history,
@@ -210,6 +271,12 @@ pub fn run() {
             drives_read_smart,
             drives_read_test,
             drives_read_test_cancel,
+            space_scan,
+            space_cancel,
+            space_view,
+            space_large_files,
+            space_summary,
+            space_reveal,
             system_info,
             charge_limit_get,
             charge_limit_set,
@@ -243,6 +310,7 @@ pub fn run() {
                 window::close_flyout(w.app_handle());
             }
             WindowEvent::Destroyed if w.label() == window::MAIN => {
+                w.state::<space::Space>().forget();
                 let keep = w.state::<AppState>().config.lock().unwrap().keep_in_tray;
                 if !keep {
                     w.app_handle().exit(0);
