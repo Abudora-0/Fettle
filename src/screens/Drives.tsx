@@ -94,7 +94,10 @@ function DriveDetail({ d }: { d: DriveView }) {
 
   // Not read yet: say how to get it. Read but absent: the drive does not report it.
   const missing = d.smart ? "not reported" : "press Recheck";
-  const sectorTiles = d.reallocated != null || d.pending != null || d.wearPct == null;
+  // SSDs often report wear but not every sector counter. Before the first read, show the design's tiles.
+  const wearKnown = d.wearPct != null;
+  const showReallocated = d.reallocated != null || !wearKnown;
+  const showPending = d.pending != null || !wearKnown;
   return (
     <div className="stack" style={{ flex: "1.5 1 520px", gap: 14 }}>
       <div className="card-head" style={{ gap: 12 }}>
@@ -145,23 +148,24 @@ function DriveDetail({ d }: { d: DriveView }) {
           value={d.powerOnHours != null ? `${thousands(d.powerOnHours)} h` : "n/a"}
           note={d.powerOnHours != null ? hoursAsAge(d.powerOnHours) : missing}
         />
-        {sectorTiles ? (
-          <>
-            <Stat
-              label="Reallocated"
-              value={d.reallocated != null ? String(d.reallocated) : "n/a"}
-              note={d.reallocated != null ? "sectors moved" : missing}
-              bad={!!d.reallocated}
-            />
-            <Stat
-              label="Pending"
-              value={d.pending != null ? String(d.pending) : "n/a"}
-              note={d.pending != null ? "sectors waiting" : missing}
-              bad={!!d.pending}
-            />
-          </>
-        ) : (
-          <Stat label="Wear" value={`${d.wearPct}%`} note="of rated writes used" bad={(d.wearPct ?? 0) > 90} />
+        {wearKnown && (
+          <Stat label="Wear" value={`${d.wearPct}%`} note={wearNote(d.wearPct ?? 0)} bad={(d.wearPct ?? 0) > 90} />
+        )}
+        {showReallocated && (
+          <Stat
+            label="Reallocated"
+            value={d.reallocated != null ? String(d.reallocated) : "n/a"}
+            note={d.reallocated != null ? "sectors moved" : missing}
+            bad={!!d.reallocated}
+          />
+        )}
+        {showPending && (
+          <Stat
+            label="Pending"
+            value={d.pending != null ? String(d.pending) : "n/a"}
+            note={d.pending != null ? "sectors waiting" : missing}
+            bad={!!d.pending}
+          />
         )}
       </div>
 
@@ -229,6 +233,12 @@ function Stat({ label, value, note, bad }: { label: string; value: string; note:
       <div style={{ fontSize: 13, marginTop: 6 }}>{note}</div>
     </div>
   );
+}
+
+function wearNote(pct: number): string {
+  if (pct > 90) return "Replace it soon";
+  if (pct > 75) return "Worn, keep backups";
+  return "of rated life used";
 }
 
 function ago(unixSecs: number): string {

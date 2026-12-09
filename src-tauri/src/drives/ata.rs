@@ -100,8 +100,9 @@ pub fn rows(attrs: &[Attr]) -> Vec<SmartRow> {
         .map(|a| {
             let is_temp = matches!(a.id, 0xbe | 0xc2);
             let raw = if is_temp { temperature(a).map(u64::from).unwrap_or(a.raw) } else { a.raw };
+            // Sector and uncorrectable error counters should stay at 0 for a whole drive's life.
             let flagged = a.crossed()
-                || (matches!(a.id, 0x05 | 0xc5) && a.count() > 0)
+                || (matches!(a.id, 0x05 | 0xbb | 0xc5 | 0xc6) && a.count() > 0)
                 || (is_temp && temperature(a).is_some_and(|t| t > 60));
             SmartRow {
                 id: format!("{:02X}", a.id),
@@ -235,6 +236,45 @@ pub mod tests {
     fn ssd_life_attributes_become_wear() {
         let attrs = parse(&data(&[(0xb1, 0x13, 92, 92, 120)]), None);
         assert_eq!(facts(&attrs, Some(true)).wear_pct, Some(8));
+    }
+
+    fn fixture(name: &str) -> Vec<u8> {
+        let path = format!("{}/src/drives/testdata/{name}.hex", env!("CARGO_MANIFEST_DIR"));
+        fettle_proto::from_hex(std::fs::read_to_string(path).unwrap().trim()).unwrap()
+    }
+
+    /// Real sectors from the owner's laptop (Dell OEM Samsung SSD, D:).
+    #[test]
+    fn real_samsung_ssd() {
+        let attrs = parse(&fixture("samsung-pm-data"), Some(&fixture("samsung-pm-thresholds")));
+        assert_eq!(attrs.len(), 23);
+        let f = facts(&attrs, Some(true));
+        assert_eq!(
+            f,
+            Facts { temperature_c: Some(24), power_on_hours: Some(26352), wear_pct: Some(24), ..Default::default() }
+        );
+        assert!(rows(&attrs).iter().all(|r| !r.flagged));
+    }
+
+    /// Real sectors from the owner's laptop (SK hynix SSD, C:): worn, with one uncorrectable error.
+    #[test]
+    fn real_hynix_ssd() {
+        let attrs = parse(&fixture("hynix-data"), Some(&fixture("hynix-thresholds")));
+        let f = facts(&attrs, Some(true));
+        assert_eq!(
+            f,
+            Facts {
+                temperature_c: Some(35),
+                power_on_hours: Some(7240),
+                reallocated: Some(0),
+                wear_pct: Some(82),
+                ..Default::default()
+            }
+        );
+        let r = rows(&attrs);
+        let flagged: Vec<_> = r.iter().filter(|r| r.flagged).map(|r| r.id.as_str()).collect();
+        assert_eq!(flagged, ["BB"]);
+        assert_eq!(r.iter().find(|r| r.id == "C2").unwrap().raw, "35");
     }
 
     #[test]
