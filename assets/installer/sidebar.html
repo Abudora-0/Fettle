@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- NSIS welcome and finish pages, 164 x 314. Render with scripts/installer-art.ps1. -->
+<link rel="stylesheet" href="fonts.css">
+<style>
+  html, body { margin: 0; width: 164px; height: 314px; overflow: hidden; background: #2a2450; }
+  body { position: relative; font-family: "Instrument Sans", sans-serif; }
+  .mark { position: absolute; left: 20px; top: 28px; width: 56px; height: 56px; }
+  .word { position: absolute; left: 20px; top: 98px; font: 800 34px/1 "Bricolage Grotesque", sans-serif; color: #f4f1fa; letter-spacing: -0.02em; }
+  .line { position: absolute; left: 20px; top: 142px; width: 124px; font-size: 12px; line-height: 1.45; color: #cfc6f5; }
+  /* The app's folder tabs, stacked from the bottom. */
+  .tab { position: absolute; left: 0; width: 164px; height: 40px; border-radius: 14px 14px 0 0; }
+  .tab::before { content: ""; position: absolute; top: -9px; width: 46px; height: 18px; border-radius: 9px 9px 0 0; background: inherit; }
+</style>
+<svg class="mark" viewBox="0 0 100 100">
+  <rect width="100" height="100" rx="24" fill="#f4f1fa"/>
+  <circle cx="50" cy="52" r="19" fill="#7a5ce0"/>
+  <path d="M81.95 40.4A34 34 0 1 1 55.9 18.5" fill="none" stroke="#2a2450" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="78" cy="19" r="4" fill="#2a2450"/>
+  <circle cx="87" cy="11" r="2.6" fill="#2a2450"/>
+</svg>
+<div class="word">fettle</div>
+<div class="line">Keeps your laptop in fine fettle.</div>
+<div class="tab" style="top: 214px; background: #cfc6f5"></div>
+<div class="tab" style="top: 232px; background: #bde8d3"></div>
+<div class="tab" style="top: 250px; background: #f5e39b"></div>
+<div class="tab" style="top: 268px; background: #bfddf4"></div>
+<div class="tab" style="top: 286px; background: #f2c6d3"></div>
+<style>
+  .tab:nth-of-type(3)::before { left: 10px; }
+  .tab:nth-of-type(4)::before { left: 40px; }
+  .tab:nth-of-type(5)::before { left: 70px; }
+  .tab:nth-of-type(6)::before { left: 100px; }
+  .tab:nth-of-type(7)::before { left: 118px; }
+</style>

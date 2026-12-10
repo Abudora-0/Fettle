@@ -7,7 +7,11 @@
     "windows": {
       "nsis": {
         "installMode": "currentUser",
-        "installerIcon": "icons/icon.ico"
+        "installerIcon": "icons/icon.ico",
+        "sidebarImage": "../assets/installer/sidebar.bmp",
+        "headerImage": "../assets/installer/header.bmp",
+        "uninstallerIcon": "icons/icon.ico",
+        "uninstallerHeaderImage": "../assets/installer/header.bmp"
       }
     }
   }
