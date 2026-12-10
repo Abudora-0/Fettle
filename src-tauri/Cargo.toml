@@ -23,6 +23,7 @@ tauri-plugin-autostart = "2"
 toml = "1"
 rayon = "1"
 trash = { version = "5.4", default-features = false, features = ["coinit_multithreaded"] }
+tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls"] }
 
 [dependencies.windows]
 version = "0.62"

@@ -2,7 +2,8 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
 import { useData } from "../state";
 import { api, inTauri } from "../lib/api";
-import type { Config, HelperInstall } from "../lib/types";
+import { listen } from "@tauri-apps/api/event";
+import type { Config, HelperInstall, UpdateInfo, UpdateStatus } from "../lib/types";
 import { Card, Eyebrow, Setting, Stepper, SwitchSetting } from "../components/ui";
 import { HealthyMark, Logo, NoDataMark, Shield, WarningMark } from "../components/icons";
 
@@ -68,12 +69,7 @@ export function Settings() {
           checked={config.keep_in_tray}
           onChange={(v) => set((c) => ({ ...c, keep_in_tray: v }))}
         />
-        <SwitchSetting
-          title="Check for updates"
-          desc="Off. fettle never goes online unless you turn this on."
-          checked={config.update_checks}
-          onChange={(v) => set((c) => ({ ...c, update_checks: v }))}
-        />
+        <UpdateSetting on={config.update_checks} onChange={(v) => set((c) => ({ ...c, update_checks: v }))} />
       </Card>
 
       <HelperCard />
@@ -259,5 +255,72 @@ function HelperCard() {
         </div>
       )}
     </Card>
+  );
+}
+
+function updateLine(status: UpdateStatus, on: boolean): string {
+  switch (status.state) {
+    case "checking":
+      return "Looking for a new version...";
+    case "upToDate":
+      return "You have the newest version.";
+    case "downloading":
+      return `Downloading ${status.version}...`;
+    case "ready":
+      return `${status.version} is downloaded and ready to install.`;
+    case "available":
+      return `${status.version} is out.`;
+    case "failed":
+      return status.message;
+    case "idle":
+      return on ? "Checks once a day." : "Off. fettle never goes online unless you turn this on.";
+  }
+}
+
+function UpdateSetting({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
+  const [info, setInfo] = useState<UpdateInfo | null>(null);
+
+  useEffect(() => {
+    const load = () => api.updateInfo().then(setInfo).catch(console.warn);
+    void load();
+    if (!inTauri) return;
+    const off = listen("update-changed", load);
+    return () => void off.then((f) => f());
+  }, []);
+
+  const check = () => {
+    setInfo((i) => (i ? { ...i, status: { state: "checking" } } : i));
+    api.updateCheck().then(setInfo).catch(console.warn);
+  };
+
+  const status = info?.status ?? { state: "idle" as const };
+  const busy = status.state === "checking" || status.state === "downloading";
+  return (
+    <>
+      <SwitchSetting
+        title="Automatic updates"
+        desc="Downloads new versions from GitHub on its own. You choose when to install."
+        checked={on}
+        onChange={(v) => {
+          onChange(v);
+          if (v) check();
+        }}
+      />
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, paddingTop: 8 }}>
+        <div className="m" role="status" style={{ fontSize: 11.5, lineHeight: 1.5, flex: "1 1 180px" }}>
+          {info && `Version ${info.current}. `}
+          {updateLine(status, on)}
+        </div>
+        {status.state === "ready" || status.state === "available" ? (
+          <button type="button" className="btn sm" onClick={() => api.updateInstall().catch(console.warn)}>
+            {status.state === "ready" ? "Install and restart" : "Get it"}
+          </button>
+        ) : (
+          <button type="button" className="link-btn" disabled={busy} onClick={check}>
+            Check now
+          </button>
+        )}
+      </div>
+    </>
   );
 }

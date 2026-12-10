@@ -10,6 +10,7 @@ pub mod notify;
 pub mod picker;
 pub mod space;
 pub mod tray;
+pub mod update;
 pub mod window;
 
 use std::sync::Mutex;
@@ -256,6 +257,22 @@ async fn helper_install(install: bool) -> Result<helper::Install, String> {
 }
 
 #[tauri::command]
+fn update_info(app: AppHandle) -> update::Info {
+    update::info(&app)
+}
+
+#[tauri::command]
+async fn update_check(app: AppHandle) -> Result<update::Info, String> {
+    update::check(app.clone()).await;
+    Ok(update::info(&app))
+}
+
+#[tauri::command]
+fn update_install(app: AppHandle) -> Result<(), String> {
+    if update::info(&app).portable { update::open_releases() } else { update::install(&app) }
+}
+
+#[tauri::command]
 fn get_config(state: State<AppState>) -> Config {
     state.config.lock().unwrap().clone()
 }
@@ -316,11 +333,13 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
             let _ = window::open_main(app, tab_arg(&args).as_deref());
         }))
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--tray"])))
         .manage(AppState::new(cfg))
         .manage(cleaner::Cleaner::default())
         .manage(space::Space::default())
         .manage(backup::Backup::default())
+        .manage(update::Updates::default())
         .invoke_handler(tauri::generate_handler![
             battery_snapshot,
             battery_history,
@@ -342,6 +361,9 @@ pub fn run() {
             alerts_paused,
             set_alerts_paused,
             open_main,
+            update_info,
+            update_check,
+            update_install,
             helper_status,
             helper_install,
             backup_status,

@@ -13,6 +13,7 @@
         "uninstallerIcon": "icons/icon.ico",
         "uninstallerHeaderImage": "../assets/installer/header.bmp"
       }
-    }
+    },
+    "createUpdaterArtifacts": true
   }
 }

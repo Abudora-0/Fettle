@@ -216,6 +216,17 @@ export interface Config {
 
 export type Tab = "overview" | "battery" | "cleaner" | "drives" | "space" | "backup" | "settings";
 
+export type UpdateStatus =
+  | { state: "idle" | "checking" | "upToDate" }
+  | { state: "downloading" | "ready" | "available"; version: string }
+  | { state: "failed"; message: string };
+
+export interface UpdateInfo {
+  current: string;
+  portable: boolean;
+  status: UpdateStatus;
+}
+
 export type HelperInstall = "notInstalled" | "installed" | "outdated";
 
 export interface BackupReport {
