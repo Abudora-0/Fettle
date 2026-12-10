@@ -9,6 +9,10 @@ const FLYOUT_W: f64 = 420.0;
 const FLYOUT_H: f64 = 700.0;
 const TABS: [&str; 7] = ["overview", "battery", "cleaner", "drives", "space", "backup", "settings"];
 
+/// Wry's default arguments plus ElasticOverscroll off, so scrolling past an end does not stretch
+/// the page. Every window must pass the same string: they share one WebView2 environment.
+const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,ElasticOverscroll";
+
 pub fn open_main(app: &AppHandle, tab: Option<&str>) -> tauri::Result<()> {
     close_flyout(app);
     let tab = tab.filter(|t| TABS.contains(t)).unwrap_or("overview");
@@ -26,6 +30,7 @@ pub fn open_main(app: &AppHandle, tab: Option<&str>) -> tauri::Result<()> {
         .initialization_script(format!("window.__FETTLE__ = {{ view: 'main', tab: '{tab}' }};"))
         .inner_size(1280.0, 900.0)
         .min_inner_size(980.0, 640.0)
+        .additional_browser_args(BROWSER_ARGS)
         .decorations(false)
         .center()
         .build()?;
@@ -51,6 +56,7 @@ pub fn toggle_flyout(app: &AppHandle, tray_rect: Rect) -> tauri::Result<()> {
         .initialization_script("window.__FETTLE__ = { view: 'flyout' };")
         .inner_size(FLYOUT_W, FLYOUT_H)
         .resizable(false)
+        .additional_browser_args(BROWSER_ARGS)
         .decorations(false)
         .skip_taskbar(true)
         .always_on_top(true)

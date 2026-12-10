@@ -16,6 +16,8 @@ body {
 }
 
 html {
+  /* No rubber band or scroll chaining past the ends of the page. */
+  overscroll-behavior: none;
   scrollbar-width: thin;
   scrollbar-color: var(--lavender) transparent;
 }
