@@ -21,7 +21,7 @@ Fettle sits in the tray and does five jobs, one tab each.
 - Space: a treemap of a whole drive you can click into, plus every file over 1 GB.
 - Backup: installed apps with a winget reinstall file, browser bookmarks and extensions, Wi-Fi names, and one way copies of your folders, weekly if you like. Passwords stay in the browser, so Fettle opens each browser's export page instead of reading them.
 
-The window is created when you open it and destroyed when you close it, so the process that stays resident is tiny (about 2 MB). Nothing leaves the PC. There are no network calls, no telemetry and no account.
+The window is created when you open it and destroyed when you close it, so the process that stays resident is tiny (about 2 MB). Nothing leaves the PC: no telemetry and no account. The only network call is the update check, and only if you turn Automatic updates on.
 
 <p align="center">
   <img src="assets/screenshots/overview.png" width="49%" alt="The Overview tab with battery health at 87 percent and cards for the cleaner, drives and space">
@@ -91,7 +91,15 @@ Command line: `fettle --tray` starts in the tray only (autostart uses it), and `
 npm run release
 ```
 
-This builds `fettle-helper` and Fettle with full LTO, which is slow on a laptop, then the NSIS installer with the helper inside, and the portable zip. Both land in `release/`. See `scripts/release.mjs`.
+This builds `fettle-helper` and Fettle with full LTO, which is slow on a laptop, then the signed NSIS installer with the helper inside, `latest.json` and the portable zip. All land in `release/`. See `scripts/release.mjs`.
+
+### Shipping an update
+
+1. Raise the version in `src-tauri/tauri.conf.json`, `Cargo.toml` and `package.json`.
+2. `npm run release`. It signs the installer with `~/.tauri/fettle.key`. Back that file up and never commit it: installed copies refuse updates signed with any other key.
+3. `gh release create v<version> release/*`, so `latest.json` is part of the latest release.
+
+Installed copies with **Settings, Automatic updates** on then download it within a day and ask before installing. The portable build only says a new version is out.
 
 Memory against the budget:
 

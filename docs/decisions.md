@@ -94,3 +94,12 @@ Small calls made while building, so they are not asked twice.
 - **Release config apart from dev.** Tauri checks bundled files at compile time, so bundling `target/release/fettle-helper.exe` in `tauri.conf.json` would break `tauri dev`. `src-tauri/tauri.release.json` adds it, and `npm run release` builds the helper first, then the installer and a portable zip.
 - **Notifications screen** is the four Windows toasts of the design (80%, 20%, drive warning, cleaned). They were built in M2 to M4 and match the design text and buttons word for word; nothing new was needed.
 - **`--tab <name>`** opens the window on a tab, so the memory script can measure the Space tab with a drive tree loaded.
+
+## 2026-12-10, updates, installer art, scrolling
+
+- **Automatic updates use Tauri's updater** with `latest.json` on the latest GitHub release. Off by default, so fettle stays offline until the owner turns it on; this reuses the unused `update_checks` setting. When on, it checks 2 minutes after start and then daily, downloads in the background, shows a toast and a button, and installs only when asked (installing closes the app). Check now works either way.
+- **Signed releases.** The updater installs only files signed with fettle's key (`~/.tauri/fettle.key`, no password, never committed). The public key is in `tauri.conf.json`. Losing the private key means installed copies can no longer update and need a manual install.
+- **Portable copies only announce** a new version and link to the releases page: running the installer would add a second, installed copy. The installed copy is recognised by the `uninstall.exe` next to it.
+- **0.1.0 cannot update itself,** it has no updater. 0.2.0 has to be installed by hand once.
+- **Installer art** is HTML in `assets/installer` rendered to BMP by `scripts/installer-art.ps1`: an ink side panel with the mark, the name and the folder tabs, and a small header with the mark.
+- **No rubber band scrolling.** WebView2's ElasticOverscroll stretched the page at its ends. It is switched off through the browser arguments (the same string on every window, since they share one WebView2 environment) and `overscroll-behavior: none`.
