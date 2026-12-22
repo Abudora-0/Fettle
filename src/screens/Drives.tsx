@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { useData } from "../state";
 import { api, inTauri } from "../lib/api";
-import { hoursAsAge, size, thousands } from "../lib/format";
+import { ago, hoursAsAge, size, thousands } from "../lib/format";
 import type { DriveView } from "../data/model";
 import type { ReadTestOutcome, ReadTestProgress } from "../lib/types";
 import { Bar, DriveStatusMark, Eyebrow } from "../components/ui";
@@ -92,9 +92,10 @@ function DriveDetail({ d }: { d: DriveView }) {
     }
   };
 
-  // Not read yet: say how to get it. Read but absent: the drive does not report it.
+  // Nothing to show before the first read, the text below says how to get it.
+  const known = d.smart != null || [temp, d.powerOnHours, d.wearPct, d.reallocated, d.pending].some((v) => v != null);
   const missing = d.smart ? "not reported" : "press Recheck";
-  // SSDs often report wear but not every sector counter. Before the first read, show the design's tiles.
+  // SSDs often report wear but not every sector counter.
   const wearKnown = d.wearPct != null;
   const showReallocated = d.reallocated != null || !wearKnown;
   const showPending = d.pending != null || !wearKnown;
@@ -136,38 +137,49 @@ function DriveDetail({ d }: { d: DriveView }) {
         </div>
       )}
 
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
-        <Stat
-          label="Temperature"
-          value={temp != null ? `${temp}°C` : "n/a"}
-          note={temp == null ? missing : temp > 60 ? "Too hot" : temp > 45 ? "Warm, still fine" : "Cool"}
-          bad={temp != null && temp > 60}
-        />
-        <Stat
-          label="Power-on"
-          value={d.powerOnHours != null ? `${thousands(d.powerOnHours)} h` : "n/a"}
-          note={d.powerOnHours != null ? hoursAsAge(d.powerOnHours) : missing}
-        />
-        {wearKnown && (
-          <Stat label="Wear" value={`${d.wearPct}%`} note={wearNote(d.wearPct ?? 0)} bad={(d.wearPct ?? 0) > 90} />
-        )}
-        {showReallocated && (
+      {d.low && (
+        <div className="tile low-space">
+          <WarningMark size={18} />
+          <span>
+            {d.letter} is almost full, {size(d.totalBytes - d.usedBytes)} left. The Space tab shows what fills it.
+          </span>
+        </div>
+      )}
+
+      {known && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
           <Stat
-            label="Reallocated"
-            value={d.reallocated != null ? String(d.reallocated) : "n/a"}
-            note={d.reallocated != null ? "sectors moved" : missing}
-            bad={!!d.reallocated}
+            label="Temperature"
+            value={temp != null ? `${temp}°C` : "n/a"}
+            note={temp == null ? missing : temp > 60 ? "Too hot" : temp > 45 ? "Warm, still fine" : "Cool"}
+            bad={temp != null && temp > 60}
           />
-        )}
-        {showPending && (
           <Stat
-            label="Pending"
-            value={d.pending != null ? String(d.pending) : "n/a"}
-            note={d.pending != null ? "sectors waiting" : missing}
-            bad={!!d.pending}
+            label="Hours on"
+            value={d.powerOnHours != null ? thousands(d.powerOnHours) : "n/a"}
+            note={d.powerOnHours != null ? hoursAsAge(d.powerOnHours) : missing}
           />
-        )}
-      </div>
+          {wearKnown && (
+            <Stat label="Wear" value={`${d.wearPct}%`} note={wearNote(d.wearPct ?? 0)} bad={(d.wearPct ?? 0) > 90} />
+          )}
+          {showReallocated && (
+            <Stat
+              label="Reallocated"
+              value={d.reallocated != null ? String(d.reallocated) : "n/a"}
+              note={d.reallocated != null ? "sectors moved" : missing}
+              bad={!!d.reallocated}
+            />
+          )}
+          {showPending && (
+            <Stat
+              label="Pending"
+              value={d.pending != null ? String(d.pending) : "n/a"}
+              note={d.pending != null ? "sectors waiting" : missing}
+              bad={!!d.pending}
+            />
+          )}
+        </div>
+      )}
 
       <div className="smart">
         <div className="card-head" style={{ padding: "0 4px 8px" }}>
@@ -217,7 +229,7 @@ function DriveDetail({ d }: { d: DriveView }) {
               ? d.status === "nodata"
                 ? "This drive does not pass SMART data through."
                 : `The drive did not answer: ${d.smartError}.`
-              : "Press Recheck to read the full attribute table through the helper. Windows asks first unless the helper is installed in Settings."}
+              : "Not checked yet. Press Recheck to read temperature, hours, wear and the full attribute table through the helper. Windows asks first unless the helper is installed in Settings."}
           </div>
         )}
       </div>
@@ -239,14 +251,6 @@ function wearNote(pct: number): string {
   if (pct > 90) return "Replace it soon";
   if (pct > 75) return "Worn, keep backups";
   return "of rated life used";
-}
-
-function ago(unixSecs: number): string {
-  const mins = Math.max(0, Math.round((Date.now() / 1000 - unixSecs) / 60));
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins} min ago`;
-  const hours = Math.round(mins / 60);
-  return hours < 24 ? `${hours} h ago` : `${Math.round(hours / 24)} d ago`;
 }
 
 function ReadTest({ d }: { d: DriveView }) {

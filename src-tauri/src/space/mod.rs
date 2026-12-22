@@ -1,9 +1,10 @@
-//! Space map: walks a drive, keeps the folder tree, and lays it out as a treemap on request.
+//! Space map: walks a drive, keeps the folder tree, and lists any folder of it on request.
 //! The tree stays in memory only while the main window is open; the last scan of each drive is
 //! cached on disk.
 
 pub mod cache;
-pub mod treemap;
+pub mod entries;
+pub mod hints;
 pub mod walk;
 
 use std::collections::BTreeMap;
@@ -14,11 +15,14 @@ use std::time::Instant;
 
 use serde::{Deserialize, Serialize};
 
-use treemap::{Kind, Tile};
+use entries::{Change, Entry, Kind};
 use walk::{Dir, Progress};
 
-/// "Find files over 1 GB" and anything else the screen asks for stops at this many.
+/// The list of big files stops at this many.
 const MAX_LARGE_FILES: usize = 200;
+/// Growth worth naming in "What grew", and how many places to name.
+const MIN_GROWTH: i64 = 200 << 20;
+const MAX_GROWN: usize = 5;
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -58,8 +62,11 @@ pub struct View {
     pub path: Vec<String>,
     pub bytes: u64,
     pub files: u64,
-    pub tiles: Vec<Tile>,
-    pub biggest: Vec<Top>,
+    pub entries: Vec<Entry>,
+    /// When the scan that changes are measured against was made, if there is one.
+    pub since: Option<u64>,
+    /// Where the drive grew since then. Only filled at the root.
+    pub grown: Vec<Change>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -74,6 +81,8 @@ pub struct LargeFile {
 pub struct Scan {
     pub root: Dir,
     pub summary: Summary,
+    /// An older scan to compare with, and when it was made.
+    pub before: Option<(u64, Dir)>,
 }
 
 #[derive(Default)]
@@ -136,7 +145,7 @@ impl Space {
         let summary = summarize(letter, used, &root, start.elapsed().as_secs_f64());
         root.prune(walk::KEEP_MIN);
         let _ = cache::save(&cache::dir(), &summary, &root);
-        self.scans.lock().unwrap().insert(letter, Arc::new(Scan { root, summary: summary.clone() }));
+        self.scans.lock().unwrap().insert(letter, Arc::new(Scan { root, summary: summary.clone(), before: cache::before(&cache::dir(), letter) }));
         Ok(Some(summary))
     }
 
@@ -153,7 +162,7 @@ impl Space {
         let base = cache::dir();
         let summary = cache::summary(&base, letter)?;
         let root = cache::tree(&base, letter).ok()?;
-        let scan = Arc::new(Scan { root, summary });
+        let scan = Arc::new(Scan { root, summary, before: cache::before(&base, letter) });
         self.scans.lock().unwrap().insert(letter, scan.clone());
         Some(scan)
     }
@@ -163,21 +172,23 @@ impl Space {
         self.scans.lock().unwrap().clear();
     }
 
-    pub fn view(&self, letter: char, path: &[String], w: f64, h: f64) -> Option<View> {
+    pub fn view(&self, letter: char, path: &[String]) -> Option<View> {
         let scan = self.get(letter)?;
         // A folder that is gone from the tree (after a rescan) falls back to the root.
         let (dir, path) = match scan.root.find(path) {
             Some(d) => (d, path.to_vec()),
             None => (&scan.root, Vec::new()),
         };
-        let unreadable = if path.is_empty() { scan.summary.used.saturating_sub(scan.root.bytes) } else { 0 };
-        let tiles = treemap::layout(dir, &path, unreadable, w.clamp(1.0, 10_000.0), h.clamp(1.0, 10_000.0));
+        let at_root = path.is_empty();
+        let unreadable = if at_root { scan.summary.used.saturating_sub(scan.root.bytes) } else { 0 };
+        let before = scan.before.as_ref();
         Some(View {
             summary: scan.summary.clone(),
-            biggest: top(dir, &path, 5),
             bytes: dir.bytes,
             files: dir.files,
-            tiles,
+            entries: entries::entries(dir, &path, before.and_then(|b| b.1.find(&path)), unreadable),
+            since: before.map(|b| b.0),
+            grown: before.filter(|_| at_root).map_or_else(Vec::new, |b| entries::grown(dir, &b.1, MIN_GROWTH, MAX_GROWN)),
             path,
         })
     }
@@ -191,7 +202,7 @@ impl Space {
             }
             for (name, bytes) in d.big.iter().filter(|f| f.1 >= min_bytes) {
                 let full: Vec<String> = path.iter().map(|s| s.to_string()).chain([name.to_string()]).collect();
-                out.push(LargeFile { category: treemap::category(&full, Kind::File), path: full, bytes: *bytes });
+                out.push(LargeFile { category: entries::category(&full, Kind::File), path: full, bytes: *bytes });
             }
             true
         });
@@ -222,7 +233,7 @@ fn top(dir: &Dir, path: &[String], n: usize) -> Vec<Top> {
         .map(|d| {
             let mut here = path.to_vec();
             here.push(d.name.to_string());
-            Top { name: d.name.to_string(), bytes: d.bytes, category: treemap::category(&here, Kind::Folder).into() }
+            Top { name: d.name.to_string(), bytes: d.bytes, category: entries::category(&here, Kind::Folder).into() }
         })
         .collect()
 }
@@ -271,7 +282,7 @@ mod tests {
     fn space_with(root: Dir) -> Space {
         let s = Space::default();
         let summary = summarize('C', 3_000, &root, 1.0);
-        s.scans.lock().unwrap().insert('C', Arc::new(Scan { root, summary }));
+        s.scans.lock().unwrap().insert('C', Arc::new(Scan { root, summary, before: None }));
         s
     }
 
@@ -286,13 +297,13 @@ mod tests {
     #[test]
     fn view_shows_unreadable_only_at_the_root() {
         let s = space_with(tree());
-        let root = s.view('c', &[], 800.0, 480.0).unwrap();
-        assert!(root.tiles.iter().any(|t| t.kind == Kind::Unreadable && t.bytes == 400));
-        let users = s.view('C', &["Users".into()], 800.0, 480.0).unwrap();
+        let root = s.view('c', &[]).unwrap();
+        assert!(root.entries.iter().any(|t| t.kind == Kind::Unreadable && t.bytes == 400));
+        let users = s.view('C', &["Users".into()]).unwrap();
         assert_eq!(users.path, ["Users"]);
-        assert!(users.tiles.iter().all(|t| t.kind != Kind::Unreadable));
+        assert!(users.entries.iter().all(|t| t.kind != Kind::Unreadable));
         // A stale path falls back to the root.
-        assert!(s.view('C', &["Gone".into()], 800.0, 480.0).unwrap().path.is_empty());
+        assert!(s.view('C', &["Gone".into()]).unwrap().path.is_empty());
     }
 
     #[test]
@@ -325,8 +336,8 @@ mod tests {
             after as f64 / 1e6
         );
         println!("node_modules: {} folders, {:.1} GB", sum.node_modules.count, gb(sum.node_modules.bytes));
-        let v = s.view(letter, &[], 1000.0, 480.0).unwrap();
-        for t in v.tiles.iter().filter(|t| t.depth == 1) {
+        let v = s.view(letter, &[]).unwrap();
+        for t in &v.entries {
             println!("  {:<40} {:>8.1} GB  {:?} {}", t.name, gb(t.bytes), t.kind, t.category);
         }
         let big = s.large_files(letter, 1 << 30).unwrap();

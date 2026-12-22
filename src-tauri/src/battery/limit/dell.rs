@@ -24,6 +24,10 @@ impl ChargeLimitProvider for DellProvider {
         expect_info(helper::request(Command::ChargeLimitGet)?)
     }
 
+    fn get_quiet(&self) -> Option<Result<ChargeLimitInfo, HelperError>> {
+        helper::request_quiet(Command::ChargeLimitGet).map(|r| r.and_then(expect_info))
+    }
+
     fn set(&self, limit: ChargeLimit) -> Result<ChargeLimitInfo, HelperError> {
         expect_info(helper::request(Command::ChargeLimitSet { limit })?)
     }

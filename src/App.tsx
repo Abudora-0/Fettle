@@ -40,6 +40,24 @@ export function App() {
     };
   }, []);
 
+  // Ctrl+1 to Ctrl+7 switch tabs.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.ctrlKey || e.altKey || e.shiftKey) return;
+      const t = TABS[Number(e.key) - 1];
+      if (!t) return;
+      e.preventDefault();
+      setTab(t.id);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // A new tab starts at its top.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [tab]);
+
   const metrics = useTabMetrics();
   const active = TABS.find((t) => t.id === tab)!;
   const index = TABS.indexOf(active);
@@ -55,6 +73,7 @@ export function App() {
             className={`tab${t.id === "settings" ? " settings" : ""}`}
             aria-current={t.id === tab ? "page" : undefined}
             aria-label={t.id === "settings" ? t.label : undefined}
+            title={`${t.label} (Ctrl+${i + 1})`}
             style={{ "--tab": t.color, zIndex: TABS.length - 1 - i } as CSSProperties}
             onClick={() => setTab(t.id)}
           >

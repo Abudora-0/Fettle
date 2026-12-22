@@ -1,10 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { api, inTauri } from "./lib/api";
 import { usePoll } from "./lib/usePoll";
 import type { Config, DrivesReport, ScanReport, SystemInfo } from "./lib/types";
 import { batteryView, driveViews, type BatteryView, type DriveView } from "./data/model";
-import * as mock from "./data/mock";
 
 interface Data {
   battery: BatteryView | null;
@@ -41,10 +40,24 @@ export function DataProvider({ children }: { children: ReactNode }) {
   // Rust emits drives-changed after a SMART read, a read test and each background check.
   const report = usePoll(api.drives, DRIVES_MS, "drives-changed");
   const system = usePoll(api.system, null);
-  const [config, setConfig] = useState<Config>(mock.config);
+  const [config, setConfig] = useState<Config | null>(null);
+  const latest = useRef<Config | null>(null);
 
   useEffect(() => {
-    api.config().then(setConfig).catch(console.warn);
+    api
+      .config()
+      .then((c) => {
+        latest.current = c;
+        setConfig(c);
+      })
+      .catch(console.warn);
+  }, []);
+
+  const updateConfig = useCallback((fn: (c: Config) => Config) => {
+    if (!latest.current) return;
+    latest.current = fn(latest.current);
+    setConfig(latest.current);
+    api.setConfig(latest.current).catch(console.warn);
   }, []);
 
   const [cleanReport, setCleanReport] = useState<ScanReport | null>(null);
@@ -69,7 +82,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const value = useMemo<Data>(() => {
+  const value = useMemo<Data | null>(() => {
+    if (!config) return null;
     const { upper, lower } = config.alerts;
     return {
       battery: snapshot ? batteryView(snapshot, system, history, upper, lower) : null,
@@ -78,16 +92,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
       system: system ?? null,
       config,
       cleaner: { report: cleanReport, phase, scan, cancel: () => void api.cleanerCancel(), setReport: setCleanReport },
-      updateConfig: (fn) => {
-        setConfig((prev) => {
-          const next = fn(prev);
-          api.setConfig(next).catch(console.warn);
-          return next;
-        });
-      },
+      updateConfig,
     };
-  }, [snapshot, history, report, system, config, cleanReport, phase, scan]);
+  }, [snapshot, history, report, system, config, updateConfig, cleanReport, phase, scan]);
 
+  // Settings load in a few milliseconds. Drawing defaults first could save them over the real ones.
+  if (!value) return null;
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

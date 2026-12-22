@@ -9,6 +9,12 @@ export function size(bytes: number, digits?: number): string {
   return `${Math.round(bytes / 1024 ** 2)} MB`;
 }
 
+/** Number and unit apart, for the large figures. */
+export function sizeParts(bytes: number): [string, string] {
+  const [n, unit] = size(bytes).split(" ");
+  return [n, unit];
+}
+
 export function gb(bytes: number): number {
   return Math.round(bytes / GB);
 }
@@ -41,4 +47,12 @@ export function thousands(n: number): string {
 
 export function round(n: number): number {
   return Math.round(n);
+}
+
+export function ago(unixSecs: number): string {
+  const mins = Math.max(0, Math.round((Date.now() / 1000 - unixSecs) / 60));
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins} min ago`;
+  const hours = Math.round(mins / 60);
+  return hours < 24 ? `${hours} h ago` : `${Math.round(hours / 24)} d ago`;
 }

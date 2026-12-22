@@ -147,8 +147,8 @@ fn space_cancel(state: State<space::Space>) {
 }
 
 #[tauri::command]
-async fn space_view(app: AppHandle, letter: char, path: Vec<String>, width: f64, height: f64) -> Result<Option<space::View>, String> {
-    blocking(move || app.state::<space::Space>().view(letter, &path, width, height)).await
+async fn space_view(app: AppHandle, letter: char, path: Vec<String>) -> Result<Option<space::View>, String> {
+    blocking(move || app.state::<space::Space>().view(letter, &path)).await
 }
 
 #[tauri::command]
@@ -199,6 +199,12 @@ async fn system_info() -> Result<SystemInfo, String> {
 #[tauri::command]
 async fn charge_limit_get() -> Result<fettle_proto::ChargeLimitInfo, String> {
     blocking(battery::limit::get).await?.map_err(|e| e.to_string())
+}
+
+/// Never prompts: see `battery::limit::known`.
+#[tauri::command]
+async fn charge_limit_known() -> Result<Option<battery::limit::Known>, String> {
+    blocking(battery::limit::known).await
 }
 
 #[tauri::command]
@@ -355,6 +361,7 @@ pub fn run() {
             space_reveal,
             system_info,
             charge_limit_get,
+            charge_limit_known,
             charge_limit_set,
             get_config,
             set_config,

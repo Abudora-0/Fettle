@@ -1,17 +1,23 @@
-import type { Tab } from "../lib/types";
-import { size } from "../lib/format";
+import { useEffect, useState } from "react";
+import type { HelperInstall, Tab } from "../lib/types";
+import { api } from "../lib/api";
+import { ago, size } from "../lib/format";
 import { readyBytes, useData } from "../state";
 import { Card, ChargeMeter, DriveStatusMark, Eyebrow, GoLink, Pill } from "../components/ui";
-import { Shield } from "../components/icons";
+import { Shield, WarningMark } from "../components/icons";
 import { SpaceStrip } from "./Space";
 
 export function Overview({ go }: { go: (t: Tab) => void }) {
   const { battery, drives, report, system, config, cleaner } = useData();
-  const upper = config.alerts.upper;
+  const alertAt = config.alerts.enabled && config.alerts.notify_upper ? config.alerts.upper : null;
   const ready = readyBytes(cleaner.report);
   const byGroup = cleaner.report?.groups.filter((g) => g.checked && g.bytes > 0) ?? [];
   const warnings = drives?.filter((d) => d.status === "warning" || d.status === "failing").length ?? 0;
   const sys = report?.volumes.find((v) => v.letter === "C") ?? report?.volumes[0];
+  const [helper, setHelper] = useState<HelperInstall | null>(null);
+  useEffect(() => {
+    api.helperStatus().then(setHelper).catch(console.warn);
+  }, []);
   const mb = system ? Math.max(1, Math.round(system.memoryBytes / 1024 ** 2)) : null;
 
   return (
@@ -29,21 +35,25 @@ export function Overview({ go }: { go: (t: Tab) => void }) {
             <span className="unit" style={{ fontSize: 76 }}>%</span>
           </div>
         )}
+        {battery?.fullWh != null && battery.designedWh != null && (
+          <div style={{ fontSize: 16, lineHeight: 1.45 }}>
+            Holds {battery.fullWh.toFixed(1)} of the {battery.designedWh.toFixed(1)} Wh it was designed for.
+          </div>
+        )}
         <div className="pills">
-          {battery?.percent != null && (
-            <Pill>
-              {battery.charging ? "Charging" : battery.onAc ? "Plugged in" : "On battery"}, {battery.percent}%
-            </Pill>
-          )}
-          <Pill>Alert at {upper}%</Pill>
+          {alertAt != null && <Pill>Alert at {alertAt}%</Pill>}
           <Pill>{battery?.cycles != null ? `${battery.cycles} cycles` : "Cycles not reported"}</Pill>
         </div>
         {battery?.percent != null && (
           <div style={{ marginTop: "auto" }}>
-            <ChargeMeter percent={battery.percent} marker={upper} />
+            <div className="charge-now">
+              <span className="b">{battery.percent}%</span>
+              <span>{battery.charging ? "charging" : battery.holding ? "plugged in, not charging" : battery.onAc ? "plugged in" : "on battery"}</span>
+            </div>
+            <ChargeMeter percent={battery.percent} marker={alertAt ?? undefined} />
             <div className="meter-labels">
               <span style={{ left: 0 }}>0</span>
-              <span style={{ left: `${upper}%`, transform: "translateX(-50%)" }}>alert {upper}</span>
+              {alertAt != null && alertAt < 95 && <span style={{ left: `${alertAt}%`, transform: "translateX(-50%)" }}>alert {alertAt}</span>}
               <span style={{ right: 0 }}>100</span>
             </div>
           </div>
@@ -62,7 +72,7 @@ export function Overview({ go }: { go: (t: Tab) => void }) {
           </div>
           <div className="m" style={{ fontSize: 11.5, lineHeight: 1.8 }}>
             {byGroup.length > 0
-              ? byGroup.map((g) => `${g.title} ${(g.bytes / 1024 ** 3).toFixed(1)}`).join(" / ")
+              ? byGroup.map((g) => `${g.title} ${size(g.bytes)}`).join(" / ")
               : ready != null
                 ? "Nothing waiting. Nice."
                 : "Open the cleaner to look around. Nothing is deleted without you."}
@@ -96,7 +106,15 @@ export function Overview({ go }: { go: (t: Tab) => void }) {
           {sys && (
             <div className="big mid">
               {size(sys.freeBytes)}
-              <span className="tail">free of {Math.round(sys.totalBytes / 1024 ** 3)}</span>
+              <span className="tail">free of {size(sys.totalBytes)}</span>
+            </div>
+          )}
+          {sys?.low && (
+            <div style={{ fontSize: 14 }}>
+              <span className="status warn">
+                <WarningMark />
+                Almost full
+              </span>
             </div>
           )}
           <SpaceStrip />
@@ -109,11 +127,13 @@ export function Overview({ go }: { go: (t: Tab) => void }) {
           fettle is resting in the tray
         </span>
         {mb != null && <span className="m quiet">{mb} MB in use</span>}
-        <span className="m quiet">last scan 2 hours ago</span>
-        <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 8 }}>
-          <Shield size={16} />
-          Helper off, asks only when needed
-        </span>
+        {cleaner.report && <span className="m quiet">cleaner scan {ago(cleaner.report.finishedAt)}</span>}
+        {helper && (
+          <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 8 }}>
+            <Shield size={16} />
+            {helper === "installed" ? "Helper installed" : helper === "outdated" ? "Helper needs an update" : "Helper off, asks only when needed"}
+          </span>
+        )}
       </div>
     </>
   );

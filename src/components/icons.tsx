@@ -98,6 +98,22 @@ export function Search({ size = 16, color = "var(--ink)" }: P) {
   );
 }
 
+export function ArrowUp({ size = 18, color = "var(--ink)" }: P) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 18 18" aria-hidden="true" style={{ flex: "none" }}>
+      <path d="M9 14.5v-11M4.5 8L9 3.5 13.5 8" {...stroke(color)} />
+    </svg>
+  );
+}
+
+export function FolderOpen({ size = 18, color = "var(--ink)" }: P) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 18 18" aria-hidden="true" style={{ flex: "none" }}>
+      <path d="M2.5 13.5v-9h4l1.5 2h6.5V8M2.5 13.5L5 8h11.5L14 13.5z" {...stroke(color)} />
+    </svg>
+  );
+}
+
 export function Disk({ size = 22, color = "var(--ink)" }: P) {
   return (
     <svg width={size} height={size} viewBox="0 0 18 18" aria-hidden="true" style={{ flex: "none" }}>

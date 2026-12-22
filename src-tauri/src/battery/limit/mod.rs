@@ -18,6 +18,8 @@ pub enum Support {
 pub trait ChargeLimitProvider {
     fn detect(&self) -> Support;
     fn get(&self) -> Result<ChargeLimitInfo, HelperError>;
+    /// Like `get`, but None instead of a permission prompt.
+    fn get_quiet(&self) -> Option<Result<ChargeLimitInfo, HelperError>>;
     fn set(&self, limit: ChargeLimit) -> Result<ChargeLimitInfo, HelperError>;
 }
 
@@ -58,12 +60,44 @@ fn current_provider() -> Result<Box<dyn ChargeLimitProvider + Send>, HelperError
     provider_for(&machine()).ok_or_else(|| HelperError::NotSupported { reason: "No charge limit provider for this machine".into() })
 }
 
+/// The limit as fettle last saw it. The BIOS keeps it across restarts, so an old reading is still
+/// worth showing until the next one.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Known {
+    pub info: ChargeLimitInfo,
+    /// Unix seconds.
+    pub read_at: u64,
+}
+
+fn known_file() -> std::path::PathBuf {
+    crate::config::dir().join("charge-limit.json")
+}
+
+fn remember(info: ChargeLimitInfo) -> Known {
+    let known = Known { info, read_at: crate::drives::now_secs() };
+    let _ = std::fs::create_dir_all(crate::config::dir());
+    if let Ok(json) = serde_json::to_vec(&known) {
+        let _ = std::fs::write(known_file(), json);
+    }
+    known
+}
+
+/// What can be told without a prompt: a fresh reading if the helper is installed or running,
+/// otherwise the last one.
+pub fn known() -> Option<Known> {
+    match current_provider().ok()?.get_quiet() {
+        Some(Ok(info)) => Some(remember(info)),
+        _ => serde_json::from_slice(&std::fs::read(known_file()).ok()?).ok(),
+    }
+}
+
 pub fn get() -> Result<ChargeLimitInfo, HelperError> {
-    current_provider()?.get()
+    current_provider()?.get().map(|i| remember(i).info)
 }
 
 pub fn set(limit: ChargeLimit) -> Result<ChargeLimitInfo, HelperError> {
-    current_provider()?.set(limit)
+    current_provider()?.set(limit).map(|i| remember(i).info)
 }
 
 pub fn detect() -> Support {

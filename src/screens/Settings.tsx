@@ -12,6 +12,10 @@ const AGE_STEPS = [7, 14, 30, 60, 90, 180];
 export function Settings() {
   const { config, updateConfig, system } = useData();
   const set = (fn: (c: Config) => Config) => updateConfig(fn);
+  const [version, setVersion] = useState("");
+  useEffect(() => {
+    api.updateInfo().then((i) => setVersion(i.current)).catch(console.warn);
+  }, []);
   const mb = system ? Math.max(1, Math.round(system.memoryBytes / 1024 ** 2)) : 11;
 
   // The registry entry is the source of truth for autostart; mirror it into config.
@@ -89,6 +93,12 @@ export function Settings() {
           onChange={(v) => set((c) => ({ ...c, drive_warnings: v }))}
         />
         <SwitchSetting
+          title="Low disk space"
+          desc="Once, when a drive is almost full."
+          checked={config.low_space_alerts}
+          onChange={(v) => set((c) => ({ ...c, low_space_alerts: v }))}
+        />
+        <SwitchSetting
           title="Weekly cleanup reminder"
           desc="Sundays at 9:00 if more than 1 GB is waiting."
           checked={config.weekly_cleanup_reminder}
@@ -154,7 +164,7 @@ export function Settings() {
       <Card bg="var(--ground)" padding="26px 28px" flex="1 1 420px" label="About">
         <div className="card-head">
           <Eyebrow>About</Eyebrow>
-          <span className="m" style={{ fontSize: 11.5 }}>version 0.1.0</span>
+          <span className="m" style={{ fontSize: 11.5 }}>{version && `version ${version}`}</span>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <Logo size={56} />
@@ -166,7 +176,7 @@ export function Settings() {
         <div className="m" style={{ fontSize: 11.5, lineHeight: 1.7 }}>
           Settings live in %APPDATA%\fettle\config.toml
           <br />
-          Nothing leaves this PC. No account, no telemetry.
+          No account, no telemetry. Only the update check goes online.
         </div>
       </Card>
     </>

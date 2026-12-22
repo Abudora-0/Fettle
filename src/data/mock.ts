@@ -16,12 +16,12 @@ import type {
   ReadTestOutcome,
   LargeFile,
   ScanReport,
+  SpaceEntry,
   SpaceSummary,
   SpaceTop,
   SpaceView,
   SystemInfo,
 } from "../lib/types";
-import { squarify } from "../lib/treemap";
 
 const GiB = 1024 ** 3;
 
@@ -67,9 +67,9 @@ function health(h: Partial<DiskHealth>): DiskHealth {
 export function drivesReport(): DrivesReport {
   return {
     volumes: [
-      { letter: "C", label: "", fileSystem: "NTFS", totalBytes: 476 * GiB, freeBytes: 64 * GiB, removable: false, diskNumber: 0 },
-      { letter: "D", label: "Data", fileSystem: "NTFS", totalBytes: 931 * GiB, freeBytes: 320 * GiB, removable: false, diskNumber: 1 },
-      { letter: "E", label: "Backup", fileSystem: "NTFS", totalBytes: 1843 * GiB, freeBytes: 717 * GiB, removable: true, diskNumber: 2 },
+      { letter: "C", label: "", fileSystem: "NTFS", totalBytes: 476 * GiB, freeBytes: 64 * GiB, removable: false, diskNumber: 0, low: false },
+      { letter: "D", label: "Data", fileSystem: "NTFS", totalBytes: 931 * GiB, freeBytes: 320 * GiB, removable: false, diskNumber: 1, low: false },
+      { letter: "E", label: "Backup", fileSystem: "NTFS", totalBytes: 1843 * GiB, freeBytes: 717 * GiB, removable: true, diskNumber: 2, low: false },
     ],
     disks: [
       {
@@ -145,6 +145,7 @@ export const config: Config = {
     custom_rules: [{ path: "C:\\Users\\deus\\Downloads\\installers", older_than_days: 60, globs: ["*.exe", "*.msi"] }],
   },
   drive_warnings: true,
+  low_space_alerts: true,
   weekly_cleanup_reminder: false,
   backup: {
     destination: "E:\\",
@@ -176,7 +177,7 @@ export const batteryHistory: BatteryHistory = {
 };
 
 export const chargeLimit: ChargeLimitInfo = {
-  limit: { mode: "custom", start: 50, stop: 80 },
+  limit: { mode: "custom", start: 50, stop: 85 },
   modes: ["adaptive", "standard", "express", "primarilyAc", "custom"],
   startBounds: [50, 100],
   stopBounds: [50, 100],
@@ -308,31 +309,75 @@ export const spaceSummary: SpaceSummary = {
   nodeModules: { count: 14, bytes: 2.4 * GiB },
 };
 
-const spaceNotes: Record<string, string> = { Games: "31 titles", AppData: "Chrome, Discord, Ren'Py" };
+type Node = [name: string, gib: number, category: SpaceTop["category"], hint?: string, children?: Node[], delta?: number];
 
-/** Preview only: one level of the design's map, laid out with the browser squarify. */
-export function spaceView(width: number, height: number): SpaceView {
-  const items = [
-    ...spaceTop.map((t) => ({ ...t, kind: "folder" as const })),
-    { name: "Hibernation, pagefile", bytes: 24 * GiB, category: "system" as const, kind: "files" as const },
-  ].sort((a, b) => b.bytes - a.bytes);
-  const rects = squarify(items.map((i) => i.bytes), { x: 0, y: 0, w: width, h: height });
+const spaceTree: Node[] = [
+  ["Users", 160, "user", "Every account's files and app data", [
+    ["you", 159.6, "user", undefined, [
+      ["AppData", 63, "appdata", "Settings, caches and data of your apps", [
+        ["Local", 48, "appdata", "App data that stays on this PC, mostly caches"],
+        ["Roaming", 15, "appdata", "App settings and data"],
+      ], 6.2],
+      ["Videos", 38, "media"],
+      ["code", 24, "dev"],
+      ["Downloads", 22, "downloads", "Everything you downloaded", undefined, 9.4],
+      ["Documents", 12, "user"],
+    ]],
+    ["Public", 0.05, "user", "Files shared between accounts"],
+  ], 15.6],
+  ["Games", 142, "games", undefined, [["Witcher 3", 51, "games"], ["Baldur's Gate 3", 62, "games"], ["Celeste", 1.2, "games"]]],
+  ["Program Files", 32, "apps", "Installed programs"],
+  ["Windows", 41, "system", "Windows itself", [
+    ["WinSxS", 18, "system", "Windows parts and update leftovers. Looks bigger than it is, never delete by hand"],
+    ["System32", 7.5, "system", "The core of Windows"],
+    ["SoftwareDistribution", 2.6, "system", "Downloaded Windows updates"],
+  ]],
+  ["Program Files (x86)", 7.7, "apps", "Installed programs, 32 bit"],
+  ["pagefile.sys", 8.5, "system", "Extra memory for Windows. It manages the size itself"],
+  ["ProgramData", 3.8, "apps", "Data that programs share between accounts"],
+  ["hiberfil.sys", 3.2, "system", "Memory saved for hibernate and fast startup"],
+  ["SQL2025", 2.2, "other"],
+  ["$WinREAgent", 2, "other", "Left over from a Windows recovery update"],
+  ["msys64", 1.4, "dev"],
+  ["Recovery", 0.6, "other", "Windows recovery tools"],
+  ["Drivers", 0.3, "other"],
+];
+
+/** Preview only: a small folder tree that can be opened like the real one. */
+export function spaceView(path: string[]): SpaceView {
+  let nodes = spaceTree;
+  const at: string[] = [];
+  for (const name of path) {
+    const next = nodes.find((n) => n[0] === name);
+    if (!next) break;
+    at.push(name);
+    nodes = next[4] ?? [["Smaller files", next[1], next[2]]];
+  }
+  const entries: SpaceEntry[] = nodes
+    .map(([name, gib, category, hint, children, delta]) => ({
+      name,
+      bytes: gib * GiB,
+      files: name.endsWith(".sys") ? null : Math.round(gib * 900),
+      kind: name.endsWith(".sys") ? ("file" as const) : name === "Smaller files" ? ("files" as const) : ("folder" as const),
+      category,
+      hint: hint ?? null,
+      delta: delta ? delta * GiB : null,
+      inside: (children ?? []).slice(0, 3).map((c): [string, number] => [c[0], c[1] * GiB]),
+    }))
+    .sort((a, b) => b.bytes - a.bytes);
   return {
     summary: spaceSummary,
-    path: [],
-    bytes: spaceSummary.bytes,
-    files: spaceSummary.files,
-    biggest: spaceTop.slice(0, 5),
-    tiles: items.map((it, i) => ({
-      name: it.name,
-      bytes: it.bytes,
-      kind: it.kind,
-      category: it.category,
-      depth: 1,
-      rect: rects[i],
-      open: null,
-      note: spaceNotes[it.name] ?? null,
-    })),
+    path: at,
+    bytes: entries.reduce((s, e) => s + e.bytes, 0),
+    files: entries.reduce((s, e) => s + (e.files ?? 1), 0),
+    entries,
+    since: spaceSummary.scannedAt - 11 * 86400,
+    grown: at.length
+      ? []
+      : [
+          { path: ["Users", "you", "Downloads"], delta: 9.4 * GiB, folder: true },
+          { path: ["Users", "you", "AppData", "Local", "Docker", "docker_data.vhdx"], delta: 6.2 * GiB, folder: false },
+        ],
   };
 }
 

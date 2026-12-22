@@ -1,22 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useData } from "../state";
 import { api } from "../lib/api";
-import { size } from "../lib/format";
+import { ago, size, sizeParts } from "../lib/format";
 import type { CleanGroup, CleanItem, Config, CustomRuleConfig, ScanReport } from "../lib/types";
 import { Card, Eyebrow, Stepper, Switch } from "../components/ui";
 import { Plus, Refresh, Trash } from "../components/icons";
 
 const SHOWN = 4;
 const RULE_DAYS = [7, 14, 30, 60, 90, 180, 365];
-
-function ago(unixSecs: number): string {
-  const mins = Math.max(0, Math.round((Date.now() / 1000 - unixSecs) / 60));
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins} min ago`;
-  const h = Math.round(mins / 60);
-  if (h < 48) return `${h} hour${h === 1 ? "" : "s"} ago`;
-  return `${Math.round(h / 24)} days ago`;
-}
 
 function defaultSelection(report: ScanReport | null, askPerProject: boolean): Set<string> {
   const ids = new Set<string>();
@@ -60,6 +51,7 @@ export function Cleaner() {
   const all = report?.groups.flatMap((g) => g.items) ?? [];
   const chosen = all.filter((i) => ids.has(i.id) && !i.kept);
   const selected = chosen.reduce((s, i) => s + i.bytes, 0);
+  const [big, unit] = sizeParts(selected);
   const recycle = config.cleaner.recycle_bin;
 
   const clean = async () => {
@@ -158,8 +150,8 @@ export function Cleaner() {
         <Card bg="var(--ink)" padding="28px" gap={12} className="on-ink" label="Ready to clean">
           <Eyebrow style={{ color: "var(--lavender)" }}>Ready to clean</Eyebrow>
           <div className="big" style={{ fontSize: 96, lineHeight: 0.9, letterSpacing: "-.03em", color: "var(--butter)" }}>
-            {(selected / 1024 ** 3).toFixed(1)}
-            <span className="unit" style={{ fontSize: 36, marginLeft: 6 }}>GB</span>
+            {big}
+            <span className="unit" style={{ fontSize: 36, marginLeft: 6 }}>{unit}</span>
           </div>
           <div className="m" style={{ fontSize: 12, color: "var(--ground)" }}>
             selected of {size(report?.foundBytes ?? 0)} found
@@ -264,7 +256,7 @@ function GroupRows({
             </div>
           ))}
         </div>
-        <div className="b" style={{ fontSize: 26, fontWeight: 800, flex: "none" }}>{(g.bytes / 1024 ** 3).toFixed(1)} GB</div>
+        <div className="b" style={{ fontSize: 26, fontWeight: 800, flex: "none" }}>{size(g.bytes)}</div>
       </label>
       {shown.map((it) => (
         <ItemRow key={it.id} item={it} group={g.id} checked={ids.has(it.id)} onToggle={() => change((s) => (s.has(it.id) ? s.delete(it.id) : s.add(it.id)))} />

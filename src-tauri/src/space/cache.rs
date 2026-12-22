@@ -9,6 +9,10 @@ use std::path::{Path, PathBuf};
 use super::walk::{Dir, KEEP_MIN};
 use super::Summary;
 
+/// A rescan replaces the scan to compare with only when it is at least this much newer, so
+/// scanning twice in a row does not wipe out "what grew".
+const COMPARE_AFTER: u64 = 20 * 3600;
+
 const MAGIC: &[u8; 5] = b"FTSP1";
 /// Far above any real folder, low enough that a damaged file cannot make us allocate gigabytes.
 const MAX_COUNT: u32 = 5_000_000;
@@ -21,9 +25,18 @@ fn paths(base: &Path, letter: char) -> (PathBuf, PathBuf) {
     (base.join(format!("{letter}.bin")), base.join(format!("{letter}.json")))
 }
 
+fn before_paths(base: &Path, letter: char) -> (PathBuf, PathBuf) {
+    (base.join(format!("{letter}.before.bin")), base.join(format!("{letter}.before.json")))
+}
+
 pub fn save(base: &Path, summary: &Summary, root: &Dir) -> io::Result<()> {
     std::fs::create_dir_all(base)?;
     let (bin, json) = paths(base, summary.letter);
+    if self::summary(base, summary.letter).is_some_and(|s| summary.scanned_at >= s.scanned_at + COMPARE_AFTER) {
+        let (old_bin, old_json) = before_paths(base, summary.letter);
+        std::fs::rename(&bin, old_bin)?;
+        std::fs::rename(&json, old_json)?;
+    }
     let tmp = bin.with_extension("bin.tmp");
     {
         let mut w = BufWriter::new(File::create(&tmp)?);
@@ -44,8 +57,19 @@ pub fn summary(base: &Path, letter: char) -> Option<Summary> {
     serde_json::from_slice(&std::fs::read(json).ok()?).ok()
 }
 
+/// The older scan kept for comparison, with its time.
+pub fn before(base: &Path, letter: char) -> Option<(u64, Dir)> {
+    let (bin, json) = before_paths(base, letter);
+    let summary: Summary = serde_json::from_slice(&std::fs::read(json).ok()?).ok()?;
+    Some((summary.scanned_at, read_tree(&bin).ok()?))
+}
+
 pub fn tree(base: &Path, letter: char) -> io::Result<Dir> {
-    let mut r = BufReader::new(File::open(paths(base, letter).0)?);
+    read_tree(&paths(base, letter).0)
+}
+
+fn read_tree(path: &Path) -> io::Result<Dir> {
+    let mut r = BufReader::new(File::open(path)?);
     let mut magic = [0u8; 5];
     r.read_exact(&mut magic)?;
     if &magic != MAGIC {
@@ -147,6 +171,24 @@ mod tests {
 
         std::fs::write(base.join("C.bin"), b"FTSP1\x02\x00").unwrap();
         assert!(tree(&base, 'C').is_err(), "a cut off file is an error, not a panic");
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn an_older_scan_is_kept_to_compare_with() {
+        let base = std::env::temp_dir().join(format!("fettle-space-before-{}", std::process::id()));
+        let scan = |at: u64, mb: u64| {
+            let root = Dir { name: "C:".into(), bytes: mb << 20, files: 1, ..Default::default() };
+            save(&base, &Summary { letter: 'C', scanned_at: at, ..Default::default() }, &root).unwrap();
+        };
+        let kept = || before(&base, 'C').map(|(at, d)| (at, d.bytes >> 20));
+        scan(1_000, 10);
+        assert_eq!(kept(), None);
+        scan(1_000 + COMPARE_AFTER, 20);
+        assert_eq!(kept(), Some((1_000, 10)));
+        scan(1_060 + COMPARE_AFTER, 30);
+        assert_eq!(kept(), Some((1_000, 10)), "a quick second scan keeps the comparison");
+        assert_eq!(tree(&base, 'C').unwrap().bytes >> 20, 30);
         let _ = std::fs::remove_dir_all(&base);
     }
 }

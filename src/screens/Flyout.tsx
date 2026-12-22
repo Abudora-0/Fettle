@@ -10,6 +10,7 @@ export function Flyout() {
   const { battery: b, drives, report, config, cleaner } = useData();
   const [paused, setPaused] = useState(false);
   const upper = config.alerts.upper;
+  const alertOn = config.alerts.enabled && config.alerts.notify_upper;
 
   useEffect(() => {
     api.alertsPaused().then(setPaused).catch(console.warn);
@@ -45,6 +46,7 @@ export function Flyout() {
           <div style={{ textAlign: "right", fontSize: 13.5, fontWeight: 600, lineHeight: 1.4 }}>
             {b?.charging ? "Charging" : b?.onAc ? "Plugged in" : "On battery"}
             <br />
+            {b?.holding && <span className="m" style={{ fontSize: 11, fontWeight: 400 }}>not charging</span>}
             {b?.minutesToAlert != null && (
               <span className="m" style={{ fontSize: 11, fontWeight: 400 }}>
                 {minutes(b.minutesToAlert)} to {b.charging ? upper : config.alerts.lower}%
@@ -52,10 +54,10 @@ export function Flyout() {
             )}
           </div>
         </div>
-        <ChargeMeter percent={b?.percent ?? 0} marker={upper} height={12} />
+        <ChargeMeter percent={b?.percent ?? 0} marker={alertOn ? upper : undefined} height={12} />
         <div className="m" style={{ fontSize: 11, display: "flex", justifyContent: "space-between" }}>
           <span>Health {b?.healthPct != null ? `${Math.round(b.healthPct)}%` : "not reported"}</span>
-          <span>alert at {upper}</span>
+          {alertOn && <span>alert at {upper}</span>}
         </div>
       </section>
 

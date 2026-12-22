@@ -8,6 +8,7 @@ import type {
   BatterySnapshot,
   ChargeLimit,
   ChargeLimitInfo,
+  ChargeLimitKnown,
   CleanResult,
   Config,
   DrivesReport,
@@ -31,7 +32,7 @@ function mockDelay<T>(value: T, ms: number): Promise<T> {
 
 const mockHelper: { state: HelperInstall } = { state: "notInstalled" };
 
-const mockUpdate = (status: UpdateInfo["status"]): UpdateInfo => ({ current: "0.2.0", portable: false, status });
+const mockUpdate = (status: UpdateInfo["status"]): UpdateInfo => ({ current: "0.3.0", portable: false, status });
 
 async function call<T>(cmd: string, fallback: () => T | Promise<T>, args?: Record<string, unknown>): Promise<T> {
   if (!inTauri) return fallback();
@@ -42,6 +43,9 @@ export const api = {
   battery: () => call<BatterySnapshot>("battery_snapshot", () => mock.batterySnapshot),
   history: () => call<BatteryHistory>("battery_history", () => mock.batteryHistory),
   chargeLimitGet: () => call<ChargeLimitInfo>("charge_limit_get", () => mock.chargeLimit),
+  /** Never asks for permission: a fresh reading when possible, else the last one. */
+  chargeLimitKnown: () =>
+    call<ChargeLimitKnown | null>("charge_limit_known", () => ({ info: mock.chargeLimit, readAt: Date.now() / 1000 - 7200 })),
   chargeLimitSet: (limit: ChargeLimit) =>
     call<ChargeLimitInfo>("charge_limit_set", () => ({ ...mock.chargeLimit, limit }), { limit }),
   drives: () => call<DrivesReport>("drives_report", () => mock.drivesReport()),
@@ -62,8 +66,7 @@ export const api = {
   pickFolder: () => call<string | null>("pick_folder", () => "C:\\Users\\you\\Downloads\\old-stuff"),
   spaceScan: (letter: string) => call<SpaceSummary | null>("space_scan", () => mockDelay(mock.spaceSummary, 1500), { letter }),
   spaceCancel: () => call<void>("space_cancel", () => undefined),
-  spaceView: (letter: string, path: string[], width: number, height: number) =>
-    call<SpaceView | null>("space_view", () => mock.spaceView(width, height), { letter, path, width, height }),
+  spaceView: (letter: string, path: string[]) => call<SpaceView | null>("space_view", () => mock.spaceView(path), { letter, path }),
   spaceLargeFiles: (letter: string, minBytes: number) =>
     call<LargeFile[] | null>("space_large_files", () => mock.largeFiles, { letter, minBytes }),
   spaceSummary: (letter: string) => call<SpaceSummary | null>("space_summary", () => mock.spaceSummary, { letter }),

@@ -1,5 +1,4 @@
-// Squarified treemap (Bruls, Huizing, van Wijk). The app lays out in Rust (space/treemap.rs);
-// the browser preview uses this copy.
+// Squarified treemap (Bruls, Huizing, van Wijk).
 
 export interface Rect {
   x: number;
@@ -67,4 +66,39 @@ export function squarify(values: number[], box: Rect): Rect[] {
   }
   if (row.length) placeRow();
   return out;
+}
+
+export interface Fitted {
+  rects: Rect[];
+  /** Values with a tile of their own. When smaller than the input, the last rect holds the rest. */
+  shown: number;
+}
+
+/**
+ * Gives as many values as possible a tile of at least minW x minH, and merges the tail into one.
+ * Many equal values may not fit even so, then the tiles are allowed to be smaller.
+ */
+export function fitTiles(values: number[], box: Rect, minW: number, minH: number, max = 24): Fitted {
+  const total = values.reduce((a, b) => a + b, 0);
+  for (const relax of [1, 0.75, 0.5, 0]) {
+    const big = (r: Rect) => r.w >= minW * relax && r.h >= minH * relax;
+    for (let n = Math.min(max, values.length); n > 0; n--) {
+      const rest = values.slice(n).reduce((a, b) => a + b, 0);
+      const rects = withRest(values.slice(0, n), rest, box);
+      // A sliver of a tail may stay blank instead of costing every other tile its place.
+      const need = rest < total * 0.02 ? rects.slice(0, n) : rects;
+      if (need.every(big)) return { rects, shown: n };
+    }
+  }
+  return { rects: [], shown: 0 };
+}
+
+/** Squarify wants large to small, so the merged tail goes in by size and comes out last. */
+function withRest(values: number[], rest: number, box: Rect): Rect[] {
+  if (rest <= 0) return squarify(values, box);
+  const found = values.findIndex((v) => v < rest);
+  const at = found < 0 ? values.length : found;
+  const rects = squarify([...values.slice(0, at), rest, ...values.slice(at)], box);
+  const [tail] = rects.splice(at, 1);
+  return [...rects, tail];
 }

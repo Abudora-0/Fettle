@@ -1,20 +1,29 @@
-// Two thumb slider for the low and high charge alerts. Drag, click the track, or use the keyboard.
+// Two thumb slider for a pair of charge levels. Drag, click the track, or use the keyboard.
 
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
-const LOW: [number, number] = [5, 50];
-const HIGH: [number, number] = [50, 100];
-const GAP = 10;
-
 type Which = "lower" | "upper";
 
-export function AlertRange({
+export function RangeSlider({
   lower,
   upper,
+  low,
+  high,
+  gap,
+  labels,
+  disabled = false,
   onChange,
 }: {
   lower: number;
   upper: number;
+  /** Lowest and highest value of each thumb. */
+  low: [number, number];
+  high: [number, number];
+  /** Least distance between the two. */
+  gap: number;
+  /** Accessible names of the lower and upper thumb. */
+  labels: [string, string];
+  disabled?: boolean;
   onChange: (lower: number, upper: number) => void;
 }) {
   const [draft, setDraftState] = useState<[number, number] | null>(null);
@@ -30,8 +39,8 @@ export function AlertRange({
 
   const clamp = (which: Which, v: number, other: number) =>
     which === "lower"
-      ? Math.max(LOW[0], Math.min(v, LOW[1], other - GAP))
-      : Math.min(HIGH[1], Math.max(v, HIGH[0], other + GAP));
+      ? Math.max(low[0], Math.min(v, low[1], other - gap))
+      : Math.min(high[1], Math.max(v, high[0], other + gap));
 
   const move = (which: Which, v: number): [number, number] =>
     which === "lower" ? [clamp("lower", v, hi), hi] : [lo, clamp("upper", v, lo)];
@@ -42,6 +51,7 @@ export function AlertRange({
   };
 
   const onDown = (e: PointerEvent) => {
+    if (disabled) return;
     const v = valueAt(e.clientX);
     const which: Which = Math.abs(v - lo) <= Math.abs(v - hi) ? "lower" : "upper";
     dragging.current = which;
@@ -61,6 +71,7 @@ export function AlertRange({
   };
 
   const onKey = (which: Which) => (e: KeyboardEvent) => {
+    if (disabled) return;
     const cur = which === "lower" ? lo : hi;
     const step: Record<string, number> = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -5, PageUp: 5 };
     let v: number | null = null;
@@ -77,7 +88,8 @@ export function AlertRange({
     <div
       className="thumb"
       role="slider"
-      tabIndex={0}
+      tabIndex={disabled ? -1 : 0}
+      aria-disabled={disabled || undefined}
       aria-label={label}
       aria-valuemin={min}
       aria-valuemax={max}
@@ -90,10 +102,10 @@ export function AlertRange({
 
   return (
     <>
-      <div className="range" ref={track} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+      <div className={`range${disabled ? " off" : ""}`} ref={track} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
         <div className="band" style={{ left: `${lo}%`, width: `${hi - lo}%` }} />
-        {thumb("lower", lo, "Low battery alert", LOW)}
-        {thumb("upper", hi, "Charge alert", HIGH)}
+        {thumb("lower", lo, labels[0], low)}
+        {thumb("upper", hi, labels[1], high)}
       </div>
       <div className="meter-labels" style={{ margin: "0 8px 6px" }} aria-hidden="true">
         <span style={{ left: `${lo}%`, transform: "translateX(-50%)" }}>{lo}</span>

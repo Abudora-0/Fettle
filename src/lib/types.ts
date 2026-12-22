@@ -90,6 +90,8 @@ export interface Volume {
   freeBytes: number;
   removable: boolean;
   diskNumber: number | null;
+  /** Almost full. */
+  low: boolean;
 }
 
 export interface DrivesReport {
@@ -122,6 +124,13 @@ export interface ChargeLimitInfo {
   startBounds: [number, number];
   stopBounds: [number, number];
   minGap: number;
+}
+
+/** The limit as fettle last saw it. */
+export interface ChargeLimitKnown {
+  info: ChargeLimitInfo;
+  /** Unix seconds. */
+  readAt: number;
 }
 
 export interface CleanItem {
@@ -203,6 +212,7 @@ export interface Config {
     custom_rules: CustomRuleConfig[];
   };
   drive_warnings: boolean;
+  low_space_alerts: boolean;
   weekly_cleanup_reminder: boolean;
   backup: {
     destination: string | null;
@@ -310,18 +320,25 @@ export interface SpaceSummary {
   nodeModules: { count: number; bytes: number };
 }
 
-export interface SpaceTile {
+export interface SpaceEntry {
   name: string;
   bytes: number;
+  /** Files inside, null for a single file. */
+  files: number | null;
   kind: "folder" | "file" | "files" | "more" | "unreadable";
   category: SpaceCategory;
-  /** 1 for the folder shown, 2 inside a folder tile. */
-  depth: 1 | 2;
-  /** Pixels in the map box that was asked for. */
-  rect: { x: number; y: number; w: number; h: number };
-  /** Folder to open on click, from the drive root. */
-  open: string[] | null;
-  note: string | null;
+  /** What a well known Windows folder or file is for. */
+  hint: string | null;
+  /** Growth since the scan before, null when there is none worth showing. */
+  delta: number | null;
+  /** Largest things inside, [name, bytes]. */
+  inside: [string, number][];
+}
+
+export interface SpaceChange {
+  path: string[];
+  delta: number;
+  folder: boolean;
 }
 
 export interface SpaceView {
@@ -329,8 +346,11 @@ export interface SpaceView {
   path: string[];
   bytes: number;
   files: number;
-  tiles: SpaceTile[];
-  biggest: SpaceTop[];
+  /** Largest first. */
+  entries: SpaceEntry[];
+  /** When the scan that changes are measured against was made. */
+  since: number | null;
+  grown: SpaceChange[];
 }
 
 export interface LargeFile {

@@ -2,7 +2,7 @@ import { useData } from "../state";
 import { minutes } from "../lib/format";
 import { Bar, Card, ChargeMeter, Eyebrow, Pill, SwitchSetting } from "../components/ui";
 import { Bolt, Plug } from "../components/icons";
-import { AlertRange } from "../components/AlertRange";
+import { RangeSlider } from "../components/RangeSlider";
 import { CapacityChart } from "../components/CapacityChart";
 import { ChargeLimitCard } from "../components/ChargeLimitCard";
 
@@ -27,6 +27,8 @@ export function Battery() {
   }
 
   const health = b?.healthPct != null ? Math.round(b.healthPct) : null;
+  // Some firmware moves the design value along with the full charge.
+  const sameReading = b?.designedWh != null && b.designedWh === b.fullWh;
   const wear = b?.history?.wearPerMonth ?? null;
   const change = b?.history?.designChange ?? null;
   const state = b?.charging ? "Charging" : b?.onAc ? "Plugged in" : "On battery";
@@ -44,10 +46,12 @@ export function Battery() {
               {health ?? "--"}
               <span className="unit" style={{ fontSize: 60 }}>%</span>
             </div>
-            <div style={{ fontSize: 15, lineHeight: 1.45, maxWidth: 200, paddingBottom: 6 }}>
+            <div style={{ fontSize: 15, lineHeight: 1.45, maxWidth: 220, paddingBottom: 6 }}>
               {health == null
                 ? "Capacity is not reported by this battery."
-                : `of its original capacity is left. ${health >= 80 ? "Wear is slow and steady." : "Plan for a new battery."}`}
+                : sameReading
+                  ? "The battery reports the same number for designed and full, so its real wear may not show."
+                  : `of its original capacity is left. ${health >= 80 ? "Wear is slow and steady." : "Plan for a new battery."}`}
             </div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -96,16 +100,26 @@ export function Battery() {
                 {minutes(b.minutesToAlert)} to {b.charging ? upper : lower}%
               </Pill>
             )}
-            <Pill>{b?.onAc ? "Plugged in" : "Unplugged"}</Pill>
+            {b?.holding && <Pill>Not charging</Pill>}
           </div>
         </Card>
+
+        <ChargeLimitCard support={support} vendor={vendor} />
 
         <Card bg="var(--ground)" padding="26px" gap={6} label="Charge alerts">
           <div className="card-head">
             <Eyebrow>Charge alerts</Eyebrow>
             <span className="m" style={{ fontSize: 11 }}>works on every laptop</span>
           </div>
-          <AlertRange lower={lower} upper={upper} onChange={setRange} />
+          <RangeSlider
+            lower={lower}
+            upper={upper}
+            low={[5, 50]}
+            high={[50, 100]}
+            gap={10}
+            labels={["Low battery alert", "Charge alert"]}
+            onChange={setRange}
+          />
           <SwitchSetting
             title={`Tell me at ${upper}% while charging`}
             desc="Unplug now, your battery will last longer."
@@ -125,8 +139,6 @@ export function Battery() {
             onChange={(v) => setAlert("notify_full", v)}
           />
         </Card>
-
-        <ChargeLimitCard support={support} vendor={vendor} />
       </div>
     </>
   );

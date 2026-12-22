@@ -14,6 +14,8 @@ export interface BatteryView {
   fullWh: number | null;
   cycles: number | null;
   watts: number | null;
+  /** Plugged in but resting, usually because the charge limit was reached. */
+  holding: boolean;
   /** Minutes until the upper alert while charging, or the lower alert while discharging. */
   minutesToAlert: number | null;
   vendor: string;
@@ -49,6 +51,7 @@ export function batteryView(
     fullWh: b.fullChargeMwh != null ? b.fullChargeMwh / 1000 : null,
     cycles: b.cycleCount,
     watts,
+    holding: b.onAc === true && !charging && b.percent != null && b.percent < 100,
     minutesToAlert,
     vendor: maker,
     history: history ?? null,
@@ -63,6 +66,8 @@ export interface DriveView {
   usedBytes: number;
   totalBytes: number;
   removable: boolean;
+  /** Almost full. */
+  low: boolean;
   status: DriveStatus;
   /** One or two sentences explaining a warning, in plain words. */
   reason: string | null;
@@ -92,6 +97,7 @@ export function driveViews(report: DrivesReport): DriveView[] {
       usedBytes: v.totalBytes - v.freeBytes,
       totalBytes: v.totalBytes,
       removable: v.removable,
+      low: v.low,
       status: h?.status ?? "nodata",
       reason: h?.reason ?? null,
       tag: h?.tag ?? null,
