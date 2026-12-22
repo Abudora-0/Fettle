@@ -13,6 +13,7 @@ pub struct Config {
     pub alerts: Alerts,
     pub cleaner: Cleaner,
     pub drive_warnings: bool,
+    pub low_space_alerts: bool,
     pub weekly_cleanup_reminder: bool,
     pub backup: Backup,
 }
@@ -75,6 +76,7 @@ impl Default for Config {
             alerts: Alerts::default(),
             cleaner: Cleaner::default(),
             drive_warnings: true,
+            low_space_alerts: true,
             weekly_cleanup_reminder: false,
             backup: Backup::default(),
         }

@@ -39,6 +39,17 @@ pub struct Volume {
     pub free_bytes: u64,
     pub removable: bool,
     pub disk_number: Option<u32>,
+    /// Almost full, see `is_low`.
+    pub low: bool,
+}
+
+/// Below this many free bytes a drive counts as almost full: a tenth of it, at most 10 GB.
+pub fn low_mark(total: u64) -> u64 {
+    (total / 10).min(10 << 30)
+}
+
+pub fn is_low(total: u64, free: u64) -> bool {
+    free < low_mark(total)
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -255,6 +266,8 @@ fn volume(letter: char) -> Option<Volume> {
         free_bytes: free,
         removable: kind == DRIVE_REMOVABLE,
         disk_number: disk_number(letter),
+        // A full USB stick is nobody's emergency.
+        low: kind == DRIVE_FIXED && is_low(total, free),
     })
 }
 
