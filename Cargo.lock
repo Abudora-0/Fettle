@@ -982,7 +982,7 @@ dependencies = [
 
 [[package]]
 name = "fettle"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "fettle-proto",
  "rayon",
@@ -1001,7 +1001,7 @@ dependencies = [
 
 [[package]]
 name = "fettle-helper"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "fettle-proto",
  "serde",
@@ -1012,7 +1012,7 @@ dependencies = [
 
 [[package]]
 name = "fettle-proto"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",

@@ -1,7 +1,7 @@
 {
   "name": "fettle",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,8 +10,9 @@
     "tauri": "tauri",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
+    "test": "node --test \"scripts/*.test.mjs\"",
     "check:dash": "node scripts/check-no-emdash.mjs",
-    "check": "npm run typecheck && npm run lint && npm run check:dash",
+    "check": "npm run typecheck && npm run lint && npm run check:dash && npm test",
     "release": "node scripts/release.mjs"
   },
   "dependencies": {
