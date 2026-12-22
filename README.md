@@ -15,17 +15,17 @@
 
 Fettle sits in the tray and does five jobs, one tab each.
 
-- Battery: health, wear per month, charge alerts at the limits you pick, and the firmware charge limit on laptops that have one. Dell is the one tested so far.
+- Battery: health, wear per month, charge alerts at the levels you pick, and when charging starts and stops on laptops whose firmware can do that. Dell is the one tested so far.
 - Cleaner: old `node_modules`, Ren'Py saves, old screenshots and folder rules of your own. It shows a dry run first, sends things to the Recycle Bin by default and has an Undo.
-- Drives: health from Windows and full SMART through the helper, a read test, and a background check every 30 minutes.
-- Space: a treemap of a whole drive you can click into, plus every file over 1 GB.
+- Drives: health from Windows and full SMART through the helper, a read test, and a background check every 30 minutes that also warns when a drive is almost full.
+- Space: a ranked list and a map of a whole drive you can click into, what the well known Windows folders are for, what grew since the scan before, and the biggest files.
 - Backup: installed apps with a winget reinstall file, browser bookmarks and extensions, Wi-Fi names, and one way copies of your folders, weekly if you like. Passwords stay in the browser, so Fettle opens each browser's export page instead of reading them.
 
 The window is created when you open it and destroyed when you close it, so the process that stays resident is tiny (about 2 MB). Nothing leaves the PC: no telemetry and no account. The only network call is the update check, and only if you turn Automatic updates on.
 
 <p align="center">
   <img src="assets/screenshots/overview.png" width="49%" alt="The Overview tab with battery health at 87 percent and cards for the cleaner, drives and space">
-  <img src="assets/screenshots/space.png" width="49%" alt="The Space tab showing a treemap of folders on drive C">
+  <img src="assets/screenshots/space.png" width="49%" alt="The Space tab with a ranked list of folders on drive C next to a map of the same folders">
 </p>
 <p align="center"><sub>Screenshots are from the browser preview, which runs on sample data.</sub></p>
 
@@ -82,6 +82,8 @@ A report of what your machine exposes:
 cargo build -p fettle
 target\debug\fettle.exe --spike
 ```
+
+Ctrl+1 to Ctrl+7 switch tabs. In the Space tab, Backspace or the mouse's back button goes up a folder.
 
 Command line: `fettle --tray` starts in the tray only (autostart uses it), and `fettle --tab space` opens a tab.
 

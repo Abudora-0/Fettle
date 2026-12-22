@@ -14,7 +14,7 @@ Small calls made while building, so they are not asked twice.
 - **Tray icon.** A white single color glyph (`src-tauri/icons/tray.png`) for the default dark taskbar. A dark variant exists (`tray-light.png`); switching by taskbar theme and the rose attention dot come in M2 with alerts.
 - **Fonts.** Latin subsets of the three variable fonts, taken from the design file, bundled as woff2 with their OFL license. English UI only, so latin is enough.
 - **Checkboxes and switches are themed**, not browser defaults. The "older than" setting is a stepper (7, 14, 30, 60, 90, 180 days) instead of a native number input.
-- **Treemap in the browser preview** uses a TypeScript squarify. M5 moves layout to Rust as the brief asks; the TS version stays for the preview.
+- **Treemap in the browser preview** uses a TypeScript squarify. M5 moved layout to Rust, and 2026-12-22 moved it back to TypeScript.
 - **Mock data.** Cleaner and space map show the design's mock data until M3 and M5. Battery and drive basics are live already. In a plain browser (`npm run dev`) everything is mock.
 - **typescript 6.0** instead of 7: typescript-eslint supports up to 6.0.
 - **Dev port.** Tauri dev uses 1420. The browser preview config uses 1421 because another local process holds 1420 on the dev machine.
@@ -103,3 +103,15 @@ Small calls made while building, so they are not asked twice.
 - **0.1.0 cannot update itself,** it has no updater. 0.2.0 has to be installed by hand once.
 - **Installer art** is HTML in `assets/installer` rendered to BMP by `scripts/installer-art.ps1`: an ink side panel with the mark, the name and the folder tabs, and a small header with the mark.
 - **No rubber band scrolling.** WebView2's ElasticOverscroll stretched the page at its ends. It is switched off through the browser arguments (the same string on every window, since they share one WebView2 environment) and `overscroll-behavior: none`.
+
+## 2026-12-22, space rework, charge limit, polish
+
+- **The Space tab is a ranked list first, a map second.** The two level treemap drew thin inner tiles over their neighbours and left most tiles without a label. The list names everything with size and share; the map beside it shows one level, and a tile that would be too small for its name goes into one "smaller" tile.
+- **Map layout moved to TypeScript** (`src/lib/treemap.ts`), so it follows the real size of the card. Rust sends plain rows. This replaces the M5 decision to lay out in Rust. `npm test` checks that tiles never overlap.
+- **Hints** for well known folders and files (`space/hints.rs`) are fixed sentences, no lookups.
+- **What grew** compares with an older scan kept as `<drive>.before.*`. A rescan replaces it only when the last scan is at least 20 hours old, so scanning twice in a row keeps the comparison. A folder is named only if its own contents do not explain most of the growth.
+- **Scans older than a week refresh on their own** when the tab opens. The old one stays on screen meanwhile.
+- **Charge limit without a prompt.** The card shows the last known values (`charge-limit.json`) or a fresh reading when the installed helper can give one. Windows asks only on a button press. This replaces "reads on request".
+- **The BIOS sets the range.** Dell accepts 50% or more for both levels with at least 5% between them, so starting at 45% is not possible. The slider stops at what the firmware reports and the card says so.
+- **Almost full** means less than a tenth of the drive or 10 GB, whichever is smaller. One notification until the drive has clearly more room again. Removable drives do not count.
+- **Settings load before anything is drawn.** The first frame used to hold sample defaults, and a very early change could have saved them over the real settings.
