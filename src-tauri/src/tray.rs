@@ -55,6 +55,14 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Shows the charge when the pointer rests on the tray icon.
+pub fn set_battery(app: &AppHandle, percent: u8, on_ac: bool) {
+    if let Some(tray) = app.tray_by_id(TRAY_ID) {
+        let state = if on_ac { "plugged in" } else { "on battery" };
+        let _ = tray.set_tooltip(Some(format!("fettle: {percent}%, {state}")));
+    }
+}
+
 /// The pause ends on its own after an hour, so the label is refreshed from the monitor too.
 pub fn sync_pause_label(app: &AppHandle) {
     if let Some(item) = app.try_state::<PauseItem>() {

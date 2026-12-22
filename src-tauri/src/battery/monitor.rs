@@ -65,6 +65,7 @@ pub fn start(app: &AppHandle) {
             }
             if last != Some(reading) {
                 last = Some(reading);
+                crate::tray::set_battery(&app, reading.percent, reading.on_ac);
                 let _ = app.emit("battery-changed", ());
             }
         }
