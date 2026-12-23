@@ -54,6 +54,10 @@ The window is created when you open it and destroyed when you close it, so the p
 
 ## How it works
 
+<p align="center">
+  <img src="assets/how-it-works.svg" alt="A small tray process checks battery, drives and space. The window opens and closes, a helper handles admin jobs, and cleaned files go to the Recycle Bin.">
+</p>
+
 Fettle is three pieces: a tray process that stays, a window that comes and goes, and a helper for the jobs that need admin rights.
 
 1. The tray process is written in Rust and does the background checks: battery level, drive health and free space.

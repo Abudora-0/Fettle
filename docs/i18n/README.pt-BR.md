@@ -40,6 +40,10 @@ Fettle fica na bandeja e cuida de bateria, limpeza, discos, espaço e backup.
 
 ## Como funciona
 
+<p align="center">
+  <img src="../../assets/how-it-works.svg" alt="Fettle: Como funciona">
+</p>
+
 1. Um processo pequeno fica na bandeja e faz as verificações.
 2. A janela é criada ao abrir e destruída ao fechar, por isso o que fica usa uns 2 MB.
 3. Um programa auxiliar separado faz as tarefas que pedem administrador.

@@ -40,6 +40,10 @@ Fettle reste dans la zone de notification et s'occupe de la batterie, du nettoya
 
 ## Comment ça marche
 
+<p align="center">
+  <img src="../../assets/how-it-works.svg" alt="Fettle: Comment ça marche">
+</p>
+
 1. Un petit processus reste dans la zone de notification et fait les vérifications.
 2. La fenêtre est créée à l'ouverture et détruite à la fermeture. Ce qui reste occupe environ 2 Mo.
 3. Un programme séparé s'occupe des tâches qui demandent les droits d'administrateur.

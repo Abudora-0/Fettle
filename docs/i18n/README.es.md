@@ -40,6 +40,10 @@ Fettle vive en la bandeja del sistema y se ocupa de la batería, la limpieza, lo
 
 ## Cómo funciona
 
+<p align="center">
+  <img src="../../assets/how-it-works.svg" alt="Fettle: Cómo funciona">
+</p>
+
 1. Un proceso pequeño se queda en la bandeja y hace las comprobaciones.
 2. La ventana se crea al abrirla y se destruye al cerrarla, por eso lo que queda ocupa unos 2 MB.
 3. Un programa auxiliar aparte hace las tareas que piden permisos de administrador.
