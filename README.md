@@ -7,8 +7,20 @@
 <p align="center">
   A small Windows tray app that keeps your laptop in fine fettle.<br>
   <a href="https://fettle-sable.vercel.app">Website</a> ·
-  <a href="https://github.com/Abudora-0/Fettle/releases/latest">Download</a> ·
+  <a href="https://fettle-sable.vercel.app/download">Download</a> ·
+  <a href="https://fettle-sable.vercel.app/docs">Docs</a> ·
   <a href="#develop">Build it yourself</a>
+</p>
+
+<p align="center">
+  <b>English</b> |
+  <a href="docs/i18n/README.ur.md">اردو</a> |
+  <a href="docs/i18n/README.hi.md">हिन्दी</a> |
+  <a href="docs/i18n/README.es.md">Español</a> |
+  <a href="docs/i18n/README.zh-CN.md">简体中文</a> |
+  <a href="docs/i18n/README.ar.md">العربية</a> |
+  <a href="docs/i18n/README.fr.md">Français</a> |
+  <a href="docs/i18n/README.pt-BR.md">Português</a>
 </p>
 
 ## What's inside
@@ -40,9 +52,19 @@ The window is created when you open it and destroyed when you close it, so the p
   <a href="https://fettle-sable.vercel.app"><img src="https://img.shields.io/badge/website-fettle--sable.vercel.app-2A2450?labelColor=CFC6F5" alt="Website"></a>
 </p>
 
+## How it works
+
+Fettle is three pieces: a tray process that stays, a window that comes and goes, and a helper for the jobs that need admin rights.
+
+1. The tray process is written in Rust and does the background checks: battery level, drive health and free space.
+2. Opening Fettle creates the window, and closing it destroys the window again. That is why the part that stays is so small.
+3. Raw SMART reads and the charge limit need admin rights. Those requests go to `fettle-helper.exe` over a pipe that only your account can open.
+4. The cleaner lists what it found and how much space it would free. Files move to the Recycle Bin after you confirm, and Undo brings them back.
+5. A space scan is saved, so the next one can show what grew since then.
+
 ## Install
 
-Grab a build from the [releases page](https://github.com/Abudora-0/Fettle/releases/latest) or from the [website](https://fettle-sable.vercel.app). Windows 10 and 11, x64.
+Download the [installer](https://fettle-sable.vercel.app/download) or the [portable zip](https://fettle-sable.vercel.app/download/portable). Fettle runs on Windows 10 and 11, x64.
 
 - `fettle_<version>_x64-setup.exe` installs for the current user and needs no admin. It adds a Start menu entry and an uninstaller.
 - `fettle_<version>_portable.zip` runs from any folder. Keep `fettle-helper.exe` next to `fettle.exe`.
@@ -130,6 +152,10 @@ cargo test --workspace
 - `docs/perf.md`: memory and CPU against the budget.
 - `docs/progress.md`: milestones and differences from the design.
 - `docs/decisions.md`: calls made along the way.
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to send one, and the [code of conduct](CODE_OF_CONDUCT.md) applies to everyone taking part. Please report security problems the way [SECURITY.md](SECURITY.md) describes.
 
 ## License and fonts
 
