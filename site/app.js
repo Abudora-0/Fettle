@@ -61,6 +61,22 @@ if ("IntersectionObserver" in window) {
 const mb = (n) => (n / 1048576).toFixed(1) + " MB";
 const $ = (id) => document.getElementById(id);
 
+// Release notes are markdown. Only paragraphs and lists are used in them.
+function notes(markdown) {
+  const plain = (line) => line.replace(/\*\*|`/g, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
+  const out = [];
+  for (const line of markdown.split(/\r?\n/).map((l) => l.trim())) {
+    if (!line || line.startsWith("#") || /^https?:/.test(line)) continue;
+    const item = /^[-*] /.test(line);
+    if (item && out.at(-1)?.tagName !== "UL") out.push(document.createElement("ul"));
+    const el = document.createElement(item ? "li" : "p");
+    el.textContent = plain(item ? line.slice(2) : line);
+    if (item) out.at(-1).append(el);
+    else out.push(el);
+  }
+  return out;
+}
+
 async function loadReleases() {
   const res = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=8`, {
     headers: { Accept: "application/vnd.github+json" },
@@ -78,7 +94,7 @@ async function loadReleases() {
     $("dl-installer").href = installer.browser_download_url;
     $("dl-installer-size").textContent = mb(installer.size);
     $("hero-dl").href = installer.browser_download_url;
-    $("hero-meta").textContent = `v${version} · ${mb(installer.size)} installer · no admin needed`;
+    $("hero-meta").textContent = `Version ${version}, ${mb(installer.size)} installer, no admin needed.`;
   }
   if (portable) {
     $("dl-portable").href = portable.browser_download_url;
@@ -99,24 +115,16 @@ async function loadReleases() {
       date.textContent = new Date(r.published_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
       head.append(name, date);
       li.append(head);
-      const body = (r.body || "").trim();
-      if (body) {
-        const p = document.createElement("p");
-        p.textContent = body.length > 420 ? body.slice(0, 420).trimEnd() + "..." : body;
-        li.append(p);
-      }
+      li.append(...notes(r.body || ""));
       const assets = document.createElement("div");
       assets.className = "r-assets";
-      r.assets.forEach((a) => {
+      const files = r.assets.filter((a) => /\.(exe|zip)$/.test(a.name));
+      files.forEach((a) => {
         const link = document.createElement("a");
         link.href = a.browser_download_url;
-        link.textContent = `${a.name} (${mb(a.size)})`;
+        link.textContent = `${a.name.endsWith(".zip") ? "Portable zip" : "Installer"}, ${mb(a.size)}`;
         assets.append(link);
       });
-      const page = document.createElement("a");
-      page.href = r.html_url;
-      page.textContent = "Release page";
-      assets.append(page);
       li.append(assets);
       return li;
     }),

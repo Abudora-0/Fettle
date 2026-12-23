@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fettle docs</title>
+  <meta name="description" content="How to use Fettle: battery alerts, the cleaner, drive checks, the space map, backups and the helper." />
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/docs.css" />
+</head>
+<body class="docs-page">
+<header class="top">
+    <a class="brand" href="/" aria-label="Fettle home">
+      <svg class="mark" viewBox="0 0 100 100" width="40" height="40" aria-hidden="true">
+        <rect width="100" height="100" rx="24" fill="#2A2450"/>
+        <circle cx="50" cy="52" r="19" fill="#CFC6F5"/>
+        <circle id="ring" cx="50" cy="52" r="34" fill="none" stroke="#BDE8D3" stroke-width="7" stroke-linecap="round" transform="rotate(-90 50 52)" pathLength="100" stroke-dasharray="78 100"/>
+        <circle cx="78" cy="19" r="4" fill="#F5E39B"/>
+        <circle cx="87" cy="11" r="2.6" fill="#F5E39B"/>
+      </svg>
+      <span class="word">fettle</span>
+    </a>
+    <nav class="links" aria-label="Page">
+      <a href="/#tabs">What's inside</a>
+      <a href="/#careful">Safety</a>
+      <a href="/docs" aria-current="page">Docs</a>
+      <a href="https://github.com/Abudora-0/Fettle">GitHub</a>
+      <a class="pill dark" href="/download">Download</a>
+    </nav>
+  </header>
+
+<main class="docs">
+  <nav class="docs-toc" aria-label="On this page">
+    <ul>
+      <li><a href="#install">Install</a></li>
+      <li><a href="#the-tray">The tray</a></li>
+      <li><a href="#battery">Battery</a></li>
+      <li><a href="#cleaner">Cleaner</a></li>
+      <li><a href="#drives">Drives</a></li>
+      <li><a href="#space">Space</a></li>
+      <li><a href="#backup">Backup</a></li>
+      <li><a href="#the-helper">The helper</a></li>
+      <li><a href="#shortcuts">Shortcuts</a></li>
+      <li><a href="#where-data-is-kept">Where data is kept</a></li>
+      <li><a href="#troubleshooting">Troubleshooting</a></li>
+    </ul>
+  </nav>
+  <article class="docs-body">
+    <h1>Fettle docs</h1>
+    <div class="docs-lead"><p>Fettle sits in the Windows tray and looks after the parts of a laptop that wear out or fill up. It has five tabs: Battery, Cleaner, Drives, Space and Backup. This page explains each one and what to do when something looks wrong.</p>
+</div>
+<section id="install">
+<h2>Install</h2>
+<p>There are two builds for Windows 10 and 11, 64-bit.</p>
+<div class="docs-table"><table>
+<thead><tr><th scope="col">Build</th><th scope="col">Choose it if</th></tr></thead>
+<tbody>
+<tr><td><a href="/download">Installer</a></td><td>You want a Start menu entry and automatic updates. It installs for your account and needs no administrator rights.</td></tr>
+<tr><td><a href="/download/portable">Portable zip</a></td><td>You want to run it from any folder. Keep <code>fettle-helper.exe</code> next to <code>fettle.exe</code>.</td></tr>
+</tbody>
+</table></div>
+<p>The builds are not code signed yet. If SmartScreen appears, choose <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
+<h3 id="install-update">Update</h3>
+<p>Turn on <strong>Settings > Automatic updates</strong>. Fettle then downloads a new version within a day and asks before it installs. This is off at first, and it is the only thing Fettle uses the internet for. The portable build only tells you that a new version is out.</p>
+<h3 id="install-remove-it">Remove it</h3>
+<p>If you installed the helper, choose <strong>Remove helper</strong> in Settings first. The uninstaller runs without administrator rights and cannot remove it for you. Then uninstall Fettle from Windows Settings.</p>
+</section>
+<section id="the-tray">
+<h2>The tray</h2>
+<p>Click the tray icon for a short summary, or open the full window from there. Closing the window leaves Fettle in the tray, where it uses about 2 MB. You can turn off <strong>Keep running in the tray when closed</strong> in Settings.</p>
+</section>
+<section id="battery">
+<h2>Battery</h2>
+<p>The tab compares what the battery holds today with what it held when new, and shows the wear per month. Fettle records this once a day, so the chart gets better with time.</p>
+<h3 id="battery-charge-alerts">Charge alerts</h3>
+<p>Pick a low and a high level. You get one notification when the charge crosses a level, with a button to snooze.</p>
+<h3 id="battery-charge-limit">Charge limit</h3>
+<p>Some laptops can stop charging at a level you choose, which slows down wear. Set when charging starts and stops with the slider, or use a preset. This needs support in the laptop's firmware. Dell is the only brand tested so far, and the BIOS decides the lowest value it accepts.</p>
+</section>
+<section id="cleaner">
+<h2>Cleaner</h2>
+<p>The Cleaner looks for things you have probably stopped using:</p>
+<ul>
+<li><code>node_modules</code> folders in projects you have not touched for a while</li>
+<li>old Ren'Py saves</li>
+<li>old screenshots</li>
+<li>anything matching your own <strong>Custom folder rules</strong></li>
+</ul>
+<p>It always shows a list first. Untick what you want to keep, then clean. Files go to the Recycle Bin unless you choose otherwise, and <strong>Undo</strong> puts the last cleanup back.</p>
+<p>Projects you worked on recently are listed as kept and cannot be ticked. You set how many days count as recent, and how old a file must be, under <strong>Settings</strong>.</p>
+</section>
+<section id="drives">
+<h2>Drives</h2>
+<p>Each drive gets a verdict based on what Windows reports. For the full table of SMART values, Fettle uses its helper.</p>
+<ul>
+<li>The <strong>read test</strong> reads 128 spots across the whole disk. It does not write anything.</li>
+<li>In the background, drives are checked every 30 minutes. You get a notification only when one gets worse or is almost full.</li>
+</ul>
+<p>If a verdict gets worse, copy your important files first and investigate after.</p>
+</section>
+<section id="space">
+<h2>Space</h2>
+<p>Choose a drive and start a scan. You get a ranked list and a map of the same folders.</p>
+<ul>
+<li>Click a folder to go into it. Press <kbd>Backspace</kbd> or the back button on your mouse to go up.</li>
+<li><strong>What grew</strong> compares with the scan before.</li>
+<li>The biggest files have a <strong>Show in Explorer</strong> button.</li>
+<li><strong>Easy wins</strong> link to the Cleaner.</li>
+</ul>
+<p>Fettle explains the well-known Windows folders, so you know which ones to leave alone.</p>
+</section>
+<section id="backup">
+<h2>Backup</h2>
+<p>Choose a folder to save to, ideally on another drive, and tick what you want.</p>
+<div class="docs-table"><table>
+<thead><tr><th scope="col">Item</th><th scope="col">What is saved</th></tr></thead>
+<tbody>
+<tr><td>Installed apps</td><td>A list, plus a file that <code>winget</code> can use to install them again</td></tr>
+<tr><td>Browser bookmarks and extensions</td><td>From six browsers</td></tr>
+<tr><td>Wi-Fi network names</td><td>The names only</td></tr>
+<tr><td>Your folders</td><td>A one-way copy. Files you delete later stay in the backup.</td></tr>
+</tbody>
+</table></div>
+<p><strong>Back up every week</strong> repeats it for you.</p>
+<p>Fettle does not read saved passwords. It opens the browser's own export page instead. The file you get there is plain text, so store it somewhere safe or delete it after use.</p>
+</section>
+<section id="the-helper">
+<h2>The helper</h2>
+<p>Three jobs need administrator rights: the charge limit, the full SMART values and the read test. A separate program, <code>fettle-helper.exe</code>, does only those, and closes after a minute.</p>
+<p>Without installing it, Windows asks for permission each time. <strong>Settings > Install helper</strong> asks once, and also lets Fettle check SMART values in the background.</p>
+</section>
+<section id="shortcuts">
+<h2>Shortcuts</h2>
+<div class="docs-table"><table>
+<thead><tr><th scope="col">Key</th><th scope="col">Does</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl</kbd> <kbd>1</kbd> to <kbd>Ctrl</kbd> <kbd>7</kbd></td><td>Switch tabs</td></tr>
+<tr><td><kbd>Backspace</kbd></td><td>Go up one folder in Space</td></tr>
+</tbody>
+</table></div>
+<p>You can also start Fettle with <code>fettle --tray</code> to keep the window closed, or <code>fettle --tab space</code> to open a certain tab.</p>
+</section>
+<section id="where-data-is-kept">
+<h2>Where data is kept</h2>
+<p>Settings are in <code>%APPDATA%\fettle</code>. Scans and cleanup logs are in <code>%LOCALAPPDATA%\fettle</code>. There is no telemetry and no account.</p>
+</section>
+<section id="troubleshooting">
+<h2>Troubleshooting</h2>
+<h3 id="troubleshooting-there-is-no-charge-limit">There is no charge limit</h3>
+<p>The laptop's firmware does not offer one that Fettle can use. The maker's own program may still have the setting.</p>
+<h3 id="troubleshooting-smart-values-are-missing">SMART values are missing</h3>
+<p>Allow the helper when Windows asks. Some USB cases do not pass SMART values through, and for those Fettle can only show what Windows knows.</p>
+<h3 id="troubleshooting-undo-did-not-bring-a-file-back">Undo did not bring a file back</h3>
+<p>Undo works from the Recycle Bin. It cannot restore files if the bin was emptied, or if you had chosen to delete them for good.</p>
+<h3 id="troubleshooting-something-else">Something else</h3>
+<p><a href="https://github.com/Abudora-0/Fettle/issues">Open an issue</a> with your Windows version and laptop model.</p>
+</section>
+  </article>
+</main>
+
+<footer class="site-foot">
+  <div class="site-foot-in">
+    <div class="site-foot-about">
+      <a class="foot-brand" href="/"><img src="/logo.svg" width="36" height="36" alt=""><span>fettle</span></a>
+      <p>A small Windows tray app that looks after your laptop. Made by one person, shared in case it is useful to you.</p>
+    </div>
+    <nav aria-label="Fettle">
+      <h2>Fettle</h2>
+      <a href="/download">Download</a>
+      <a href="/download/portable">Portable zip</a>
+      <a href="/#tabs">What's inside</a>
+    </nav>
+    <nav aria-label="Help">
+      <h2>Help</h2>
+      <a href="/docs" aria-current="page">Docs</a>
+      <a href="/docs#troubleshooting">Troubleshooting</a>
+      <a href="https://github.com/Abudora-0/Fettle/issues">Report a problem</a>
+    </nav>
+    <nav aria-label="Source">
+      <h2>Source</h2>
+      <a href="https://github.com/Abudora-0/Fettle">Code on GitHub</a>
+      <a href="https://github.com/Abudora-0/Fettle/blob/main/LICENSE">MIT license</a>
+      <a href="/fonts/OFL.txt">Font licenses</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

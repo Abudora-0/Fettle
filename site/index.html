@@ -34,8 +34,9 @@
     <nav class="links" aria-label="Page">
       <a href="#tabs">What's inside</a>
       <a href="#careful">Safety</a>
-      <a href="#download">Download</a>
-      <a class="pill dark" href="https://github.com/Abudora-0/Fettle">GitHub</a>
+      <a href="/docs">Docs</a>
+      <a href="https://github.com/Abudora-0/Fettle">GitHub</a>
+      <a class="pill dark" href="/download">Download</a>
     </nav>
   </header>
 
@@ -46,13 +47,13 @@
         <h1>Keep your laptop in <span class="fine">fine fettle.</span></h1>
         <p class="lede">Fettle watches your battery and drives, clears out old junk, shows what is eating your disk and backs up the bits you would miss. It lives in the tray and uses about 2 MB while it waits.</p>
         <div class="cta">
-          <a class="btn primary" id="hero-dl" href="https://github.com/Abudora-0/Fettle/releases/latest">
+          <a class="btn primary" id="hero-dl" href="/download">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <span>Download for Windows</span>
           </a>
-          <a class="btn ghost" href="https://github.com/Abudora-0/Fettle">View the source</a>
+          <a class="btn ghost" href="/docs">Read the docs</a>
         </div>
-        <p class="fine-print" id="hero-meta">Installer for the current user, no admin needed.</p>
+        <p class="fine-print" id="hero-meta">Version 0.3.0, 2.4 MB installer, no admin needed.</p>
       </div>
 
       <div class="hero-art">
@@ -186,42 +187,58 @@
       <div class="dl-card">
         <div>
           <p class="eyebrow light">Download</p>
-          <h2 id="dl-h">Get Fettle <span id="dl-version">0.1.0</span></h2>
+          <h2 id="dl-h">Get Fettle <span id="dl-version">0.3.0</span></h2>
           <p class="sub">Windows 10 and 11, x64. Both builds include the helper.</p>
         </div>
         <div class="dl-buttons">
-          <a class="btn primary light" id="dl-installer" href="https://github.com/Abudora-0/Fettle/releases/download/v0.1.0/fettle_0.1.0_x64-setup.exe">
-            <span>Installer</span><small id="dl-installer-size">1.8 MB</small>
+          <a class="btn primary light" id="dl-installer" href="/download">
+            <span>Installer</span><small id="dl-installer-size">2.4 MB</small>
           </a>
-          <a class="btn ghost light" id="dl-portable" href="https://github.com/Abudora-0/Fettle/releases/download/v0.1.0/fettle_0.1.0_portable.zip">
-            <span>Portable zip</span><small id="dl-portable-size">2.3 MB</small>
+          <a class="btn ghost light" id="dl-portable" href="/download/portable">
+            <span>Portable zip</span><small id="dl-portable-size">3.0 MB</small>
           </a>
         </div>
         <p class="note">The installer is for the current user and needs no admin. The portable zip runs from any folder, keep <code>fettle-helper.exe</code> next to <code>fettle.exe</code>. Builds are not code signed yet, so Windows SmartScreen may ask you to confirm on first run.</p>
       </div>
 
       <div class="releases">
-        <h3>All releases</h3>
+        <h3>What changed</h3>
         <ol id="release-list">
           <li class="release">
-            <div class="r-head"><b>v0.1.0</b><span class="r-date">First release</span></div>
-            <p>Battery, Cleaner, Drives, Space and Backup, the tray agent, the optional helper, an installer and a portable zip.</p>
-            <a href="https://github.com/Abudora-0/Fettle/releases/tag/v0.1.0">Release page</a>
+            <div class="r-head"><b>Fettle 0.3.0</b><span class="r-date">22 Dec 2026</span></div>
+            <p>Space is now a ranked list next to a clearer map, and shows what grew since the scan before. The charge limit has a slider and presets.</p>
           </li>
         </ol>
-        <noscript><p class="note dark">Release details load from GitHub. The link above always has the latest build.</p></noscript>
       </div>
     </section>
   </main>
 
-  <footer class="foot">
-    <div class="foot-brand">
-      <img src="/logo.svg" width="36" height="36" alt="">
-      <span>fettle</span>
+<footer class="site-foot">
+  <div class="site-foot-in">
+    <div class="site-foot-about">
+      <a class="foot-brand" href="/"><img src="/logo.svg" width="36" height="36" alt=""><span>fettle</span></a>
+      <p>A small Windows tray app that looks after your laptop. Made by one person, shared in case it is useful to you.</p>
     </div>
-    <p>MIT licensed. Made by one person for one laptop, shared in case it is useful to yours. Type is Bricolage Grotesque, Instrument Sans and Azeret Mono under the <a href="/fonts/OFL.txt">SIL Open Font License</a>.</p>
-    <p class="links2"><a href="https://github.com/Abudora-0/Fettle">Source</a> <a href="https://github.com/Abudora-0/Fettle/releases">Releases</a> <a href="https://github.com/Abudora-0/Fettle/issues">Issues</a></p>
-  </footer>
+    <nav aria-label="Fettle">
+      <h2>Fettle</h2>
+      <a href="/download">Download</a>
+      <a href="/download/portable">Portable zip</a>
+      <a href="#tabs">What's inside</a>
+    </nav>
+    <nav aria-label="Help">
+      <h2>Help</h2>
+      <a href="/docs">Docs</a>
+      <a href="/docs#troubleshooting">Troubleshooting</a>
+      <a href="https://github.com/Abudora-0/Fettle/issues">Report a problem</a>
+    </nav>
+    <nav aria-label="Source">
+      <h2>Source</h2>
+      <a href="https://github.com/Abudora-0/Fettle">Code on GitHub</a>
+      <a href="https://github.com/Abudora-0/Fettle/blob/main/LICENSE">MIT license</a>
+      <a href="/fonts/OFL.txt">Font licenses</a>
+    </nav>
+  </div>
+</footer>
 
   <script src="/app.js" defer></script>
 </body>
