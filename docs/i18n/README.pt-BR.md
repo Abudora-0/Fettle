@@ -14,7 +14,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/github/v/release/Abudora-0/Fettle?color=2A2450&labelColor=CFC6F5&label=release" alt="">
-  <img src="https://img.shields.io/badge/license-MIT-2A2450?labelColor=BDE8D3" alt="">
+  <img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-2A2450?labelColor=BDE8D3" alt="">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-2A2450?labelColor=BFDDF4&logo=windows11&logoColor=2A2450" alt="">
 </p>
 
@@ -56,4 +56,4 @@ Fettle fica na bandeja e cuida de bateria, limpeza, discos, espaço e backup.
 
 - Esta é uma versão curta. O [README em inglês](../../README.md) traz todos os detalhes e como compilar.
 - Relatos de erros e ideias são bem-vindos: [CONTRIBUTING](../../CONTRIBUTING.md)
-- Licença: [MIT](../../LICENSE)
+- Licença: [PolyForm Noncommercial 1.0.0](../../LICENSE) (somente uso não comercial)

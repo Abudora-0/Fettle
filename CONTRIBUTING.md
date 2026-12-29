@@ -42,4 +42,4 @@ The hooks reject em dashes, en dashes and co-author lines.
 
 Fixes to the translations in `docs/i18n` are welcome too, especially from native speakers.
 
-By sending a change you agree that it is released under the [MIT License](LICENSE). Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
+By sending a change you agree that it is released under the [PolyForm Noncommercial License 1.0.0](LICENSE). Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).

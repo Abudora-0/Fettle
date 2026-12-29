@@ -16,7 +16,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/github/v/release/Abudora-0/Fettle?color=2A2450&labelColor=CFC6F5&label=release" alt="">
-  <img src="https://img.shields.io/badge/license-MIT-2A2450?labelColor=BDE8D3" alt="">
+  <img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-2A2450?labelColor=BDE8D3" alt="">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-2A2450?labelColor=BFDDF4&logo=windows11&logoColor=2A2450" alt="">
 </p>
 
@@ -58,6 +58,6 @@
 
 - هذه نسخة مختصرة. تجد كل التفاصيل وطريقة البناء من المصدر في [README بالإنجليزية](../../README.md).
 - نرحب ببلاغات الأخطاء والأفكار: [CONTRIBUTING](../../CONTRIBUTING.md)
-- الرخصة: [MIT](../../LICENSE)
+- الرخصة: [PolyForm Noncommercial 1.0.0](../../LICENSE) (للاستخدام غير التجاري فقط)
 
 </div>

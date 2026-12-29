@@ -14,7 +14,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/github/v/release/Abudora-0/Fettle?color=2A2450&labelColor=CFC6F5&label=release" alt="">
-  <img src="https://img.shields.io/badge/license-MIT-2A2450?labelColor=BDE8D3" alt="">
+  <img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-2A2450?labelColor=BDE8D3" alt="">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-2A2450?labelColor=BFDDF4&logo=windows11&logoColor=2A2450" alt="">
 </p>
 
@@ -56,4 +56,4 @@ Fettle reste dans la zone de notification et s'occupe de la batterie, du nettoya
 
 - Ceci est une version courte. Le [README en anglais](../../README.md) contient tous les détails et la compilation.
 - Les signalements de bugs et les idées sont bienvenus : [CONTRIBUTING](../../CONTRIBUTING.md)
-- Licence : [MIT](../../LICENSE)
+- Licence : [PolyForm Noncommercial 1.0.0](../../LICENSE) (usage non commercial uniquement)

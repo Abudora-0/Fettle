@@ -44,7 +44,7 @@ The window is created when you open it and destroyed when you close it, so the p
 <p align="center">
   <a href="https://github.com/Abudora-0/Fettle/actions/workflows/ci.yml"><img src="https://github.com/Abudora-0/Fettle/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
   <a href="https://github.com/Abudora-0/Fettle/releases/latest"><img src="https://img.shields.io/github/v/release/Abudora-0/Fettle?color=2A2450&labelColor=CFC6F5&label=release" alt="Latest release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2A2450?labelColor=BDE8D3" alt="MIT license"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-2A2450?labelColor=BDE8D3" alt="PolyForm Noncommercial license"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-2A2450?labelColor=BFDDF4&logo=windows11&logoColor=2A2450" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/Tauri-2-2A2450?labelColor=F5E39B&logo=tauri&logoColor=2A2450" alt="Tauri 2">
   <img src="https://img.shields.io/badge/Rust-stable-2A2450?labelColor=F6D2B8&logo=rust&logoColor=2A2450" alt="Rust">
@@ -163,4 +163,4 @@ Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING
 
 ## License and fonts
 
-Fettle is MIT licensed, see [LICENSE](LICENSE). The type is Bricolage Grotesque, Instrument Sans and Azeret Mono, bundled under the SIL Open Font License. See `src/assets/fonts/OFL.txt`.
+Fettle is released under the [PolyForm Noncommercial License 1.0.0](LICENSE). You can use, change and share it for free for noncommercial purposes. Selling it or using it commercially is not allowed. The type is Bricolage Grotesque, Instrument Sans and Azeret Mono, bundled under the SIL Open Font License. See `src/assets/fonts/OFL.txt`.

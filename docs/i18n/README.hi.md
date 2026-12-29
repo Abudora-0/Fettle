@@ -14,7 +14,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/github/v/release/Abudora-0/Fettle?color=2A2450&labelColor=CFC6F5&label=release" alt="">
-  <img src="https://img.shields.io/badge/license-MIT-2A2450?labelColor=BDE8D3" alt="">
+  <img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-2A2450?labelColor=BDE8D3" alt="">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-2A2450?labelColor=BFDDF4&logo=windows11&logoColor=2A2450" alt="">
 </p>
 
@@ -56,4 +56,4 @@ Fettle ट्रे में रहता है और बैटरी, सफ
 
 - यह छोटा अनुवाद है। पूरी जानकारी और सोर्स से बनाने का तरीका [अंग्रेज़ी README](../../README.md) में है।
 - बग रिपोर्ट और सुझावों का स्वागत है: [CONTRIBUTING](../../CONTRIBUTING.md)
-- लाइसेंस: [MIT](../../LICENSE)
+- लाइसेंस: [PolyForm Noncommercial 1.0.0](../../LICENSE) (केवल गैर-व्यावसायिक उपयोग)

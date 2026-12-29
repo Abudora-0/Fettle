@@ -14,7 +14,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/github/v/release/Abudora-0/Fettle?color=2A2450&labelColor=CFC6F5&label=release" alt="">
-  <img src="https://img.shields.io/badge/license-MIT-2A2450?labelColor=BDE8D3" alt="">
+  <img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-2A2450?labelColor=BDE8D3" alt="">
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-2A2450?labelColor=BFDDF4&logo=windows11&logoColor=2A2450" alt="">
 </p>
 
@@ -56,4 +56,4 @@ Fettle 常驻托盘，负责电池、清理、硬盘、空间和备份。
 
 - 这是简短版本。完整说明和编译方法请看[英文 README](../../README.md)。
 - 欢迎报告问题和提出建议：[CONTRIBUTING](../../CONTRIBUTING.md)
-- 许可证：[MIT](../../LICENSE)
+- 许可证：[PolyForm Noncommercial 1.0.0](../../LICENSE)（仅限非商业用途）
