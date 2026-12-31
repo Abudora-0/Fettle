@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fettle: keep your Windows laptop in fine fettle</title>
-  <meta name="description" content="A tiny Windows tray app for battery health, drive health, cleanup, a disk space map and backups. About 2 MB in the tray. No telemetry, no account.">
+  <meta name="description" content="A tiny Windows tray app for battery health, drive health and repair, cleanup, memory use, a disk space map and backups. About 2 MB in the tray. No telemetry, no account.">
   <meta name="theme-color" content="#f4f1fa">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Fettle: keep your Windows laptop in fine fettle">
-  <meta property="og:description" content="Battery, drives, cleanup, space map and backup in one tiny tray app. Nothing leaves your PC.">
-  <meta property="og:image" content="https://fettle-sable.vercel.app/img/overview.png">
+  <meta property="og:description" content="Battery, drives, cleanup, memory, space map and backup in one tiny tray app. Nothing leaves your PC.">
+  <meta property="og:image" content="https://fettle-app.vercel.app/img/overview.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/logo.svg" type="image/svg+xml">
   <link rel="preload" href="/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -45,7 +45,7 @@
       <div class="hero-copy">
         <p class="eyebrow">Windows 10 and 11 · free for noncommercial use</p>
         <h1>Keep your laptop in <span class="fine">fine fettle.</span></h1>
-        <p class="lede">Fettle watches your battery and drives, clears out old junk, shows what is eating your disk and backs up the bits you would miss. It lives in the tray and uses about 2 MB while it waits.</p>
+        <p class="lede">Fettle watches your battery and drives, clears out junk, shows what is eating your disk and your memory, and backs up the bits you would miss. It lives in the tray and uses about 2 MB while it waits.</p>
         <div class="cta">
           <a class="btn primary" id="hero-dl" href="/download">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -53,7 +53,7 @@
           </a>
           <a class="btn ghost" href="/docs">Read the docs</a>
         </div>
-        <p class="fine-print" id="hero-meta">Version 0.3.0, 2.4 MB installer, no admin needed.</p>
+        <p class="fine-print" id="hero-meta">Version 0.4.0, 2.5 MB installer, no admin needed.</p>
       </div>
 
       <div class="hero-art">
@@ -63,7 +63,7 @@
           <img src="/img/overview.png" width="2560" height="1600" alt="The Fettle window on the Overview tab: battery health 87 percent, cleaner, drives and space cards." fetchpriority="high">
         </figure>
         <span class="chip c1" aria-hidden="true"><i style="background:var(--mint)"></i>Alert at 80%</span>
-        <span class="chip c2" aria-hidden="true"><i style="background:var(--butter)"></i>3.2 GB ready to clean</span>
+        <span class="chip c2" aria-hidden="true"><i style="background:var(--butter)"></i>6.0 GB ready to clean</span>
         <span class="chip c3" aria-hidden="true"><i style="background:var(--rose)"></i>D: look at it</span>
       </div>
     </section>
@@ -71,7 +71,7 @@
     <section class="tabs-section" id="tabs" aria-labelledby="tabs-h">
       <div class="head">
         <p class="eyebrow">What's inside</p>
-        <h2 id="tabs-h">Five tabs. One tray icon.</h2>
+        <h2 id="tabs-h">Six tabs. One tray icon.</h2>
         <p class="sub">The window opens when you want it and is gone when you close it. Click through, this is the real interface.</p>
       </div>
 
@@ -79,6 +79,7 @@
         <div class="folder-tabs" role="tablist" aria-label="Fettle sections">
           <button role="tab" id="t-battery" aria-controls="p-battery" aria-selected="true" style="--tab:var(--mint)">Battery</button>
           <button role="tab" id="t-cleaner" aria-controls="p-cleaner" aria-selected="false" tabindex="-1" style="--tab:var(--butter)">Cleaner</button>
+          <button role="tab" id="t-memory" aria-controls="p-memory" aria-selected="false" tabindex="-1" style="--tab:var(--lime)">Memory</button>
           <button role="tab" id="t-drives" aria-controls="p-drives" aria-selected="false" tabindex="-1" style="--tab:var(--sky)">Drives</button>
           <button role="tab" id="t-space" aria-controls="p-space" aria-selected="false" tabindex="-1" style="--tab:var(--pink)">Space</button>
           <button role="tab" id="t-backup" aria-controls="p-backup" aria-selected="false" tabindex="-1" style="--tab:var(--peach)">Backup</button>
@@ -100,19 +101,30 @@
             <div class="copy">
               <h3>Clean up, with a safety net.</h3>
               <ul>
-                <li>Old node_modules from projects you stopped touching, old Ren'Py saves, old screenshots and your own folder rules.</li>
-                <li>A dry run first. Everything goes to the Recycle Bin unless you say otherwise.</li>
-                <li>One click on Undo puts the last cleanup back.</li>
+                <li>Temporary files, browser and app caches, crash reports, old installers, half finished downloads and developer leftovers, per drive.</li>
+                <li>A dry run first. What is safe is ticked, what is your call is not. Your own files go to the Recycle Bin and can be undone, rebuilt caches are deleted for good.</li>
+                <li>Empty the Recycle Bin, shrink Windows' own leftovers and see the biggest programs.</li>
               </ul>
             </div>
             <img src="/img/cleaner.png" width="2560" height="1600" alt="The Cleaner tab listing node_modules folders, screenshots and saves with sizes and ages." loading="lazy">
+          </article>
+          <article role="tabpanel" id="p-memory" aria-labelledby="t-memory" hidden>
+            <div class="copy">
+              <h3>Find out what is using your memory.</h3>
+              <ul>
+                <li>Every program with its memory and processor use, marked as part of Windows or not. End one, or free up idle memory.</li>
+                <li>Warning signs for hidden miners: names made to look like Windows, false Microsoft labels, Defender exclusions.</li>
+                <li>Turn off programs that start with Windows, and turn them back on later.</li>
+              </ul>
+            </div>
+            <img src="/img/memory.png" width="2560" height="1600" alt="The Memory tab with a list of programs by memory use and one flagged as suspicious." loading="lazy">
           </article>
           <article role="tabpanel" id="p-drives" aria-labelledby="t-drives" hidden>
             <div class="copy">
               <h3>Hear about a dying drive early.</h3>
               <ul>
-                <li>Health from Windows, plus full SMART through the helper.</li>
-                <li>A read test that samples 128 spots across the whole disk.</li>
+                <li>Health from Windows, plus full SMART through the helper. External drives too, where the USB case passes it on.</li>
+                <li>Windows' repair tools one click away: check a drive, fix it, find bad sectors, repair system files.</li>
                 <li>Background checks every 30 minutes, with a toast only when a drive gets worse.</li>
               </ul>
             </div>
@@ -150,7 +162,7 @@
         <div class="stat" style="--bg:var(--lavender)"><b>2 MB</b><span>of memory while it sits in the tray</span></div>
         <div class="stat" style="--bg:var(--mint)"><b>0</b><span>network calls unless you turn updates on. No telemetry, no account.</span></div>
         <div class="stat" style="--bg:var(--butter)"><b>30 min</b><span>between quiet background drive checks</span></div>
-        <div class="stat" style="--bg:var(--pink)"><b>Undo</b><span>for the last cleanup, from the Recycle Bin</span></div>
+        <div class="stat" style="--bg:var(--pink)"><b>Undo</b><span>for your own files in the last cleanup</span></div>
       </div>
     </section>
 
@@ -168,12 +180,12 @@
         <article>
           <span class="num">2</span>
           <h3>Checked twice</h3>
-          <p>Each path is checked when it is found and again right before it goes. Junctions and symlinks are never followed, and Windows folders are off limits.</p>
+          <p>Each path is checked when it is found and again right before it goes. Junctions and symlinks are never followed, system folders are off limits, and files a program has open stay.</p>
         </article>
         <article>
           <span class="num">3</span>
           <h3>A small helper</h3>
-          <p>Three jobs need admin: the charge limit, raw SMART reads and the read test. The helper does only those, over a pipe only your account can open, and quits after a minute.</p>
+          <p>Four jobs need admin: the charge limit, raw SMART reads, the read test and the malware signs check. The helper does only those, over a pipe only your account can open, and quits after a minute.</p>
         </article>
         <article>
           <span class="num">4</span>
@@ -187,15 +199,15 @@
       <div class="dl-card">
         <div>
           <p class="eyebrow light">Download</p>
-          <h2 id="dl-h">Get Fettle <span id="dl-version">0.3.0</span></h2>
+          <h2 id="dl-h">Get Fettle <span id="dl-version">0.4.0</span></h2>
           <p class="sub">Windows 10 and 11, x64. Both builds include the helper.</p>
         </div>
         <div class="dl-buttons">
           <a class="btn primary light" id="dl-installer" href="/download">
-            <span>Installer</span><small id="dl-installer-size">2.4 MB</small>
+            <span>Installer</span><small id="dl-installer-size">2.5 MB</small>
           </a>
           <a class="btn ghost light" id="dl-portable" href="/download/portable">
-            <span>Portable zip</span><small id="dl-portable-size">3.0 MB</small>
+            <span>Portable zip</span><small id="dl-portable-size">3.2 MB</small>
           </a>
         </div>
         <p class="note">The installer is for the current user and needs no admin. The portable zip runs from any folder, keep <code>fettle-helper.exe</code> next to <code>fettle.exe</code>. Builds are not code signed yet, so Windows SmartScreen may ask you to confirm on first run.</p>
@@ -205,8 +217,8 @@
         <h3>What changed</h3>
         <ol id="release-list">
           <li class="release">
-            <div class="r-head"><b>Fettle 0.3.0</b><span class="r-date">22 Dec 2026</span></div>
-            <p>Space is now a ranked list next to a clearer map, and shows what grew since the scan before. The charge limit has a slider and presets.</p>
+            <div class="r-head"><b>Fettle 0.4.0</b><span class="r-date">31 Dec 2026</span></div>
+            <p>A new Memory tab, a much smarter Cleaner, health for external drives and Windows' repair tools.</p>
           </li>
         </ol>
       </div>

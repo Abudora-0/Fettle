@@ -11,6 +11,7 @@
   --sky: #bfddf4;
   --pink: #f2c6d3;
   --peach: #f6d2b8;
+  --lime: #dceab4;
   --white: #ffffff;
   --rose: #a32b40;
   --violet: #7a5ce0;
@@ -154,13 +155,14 @@ code { font-family: var(--mono); font-size: 0.85em; background: rgba(42, 36, 80,
   border-radius: 26px 26px 0 0;
   transition: padding 0.2s ease, filter 0.2s ease;
 }
-.folder-tabs button:nth-child(1) { z-index: 5; }
-.folder-tabs button:nth-child(2) { z-index: 4; }
-.folder-tabs button:nth-child(3) { z-index: 3; }
-.folder-tabs button:nth-child(4) { z-index: 2; }
-.folder-tabs button:nth-child(5) { z-index: 1; }
+.folder-tabs button:nth-child(1) { z-index: 6; }
+.folder-tabs button:nth-child(2) { z-index: 5; }
+.folder-tabs button:nth-child(3) { z-index: 4; }
+.folder-tabs button:nth-child(4) { z-index: 3; }
+.folder-tabs button:nth-child(5) { z-index: 2; }
+.folder-tabs button:nth-child(6) { z-index: 1; }
 .folder-tabs button:hover { filter: brightness(1.04); }
-.folder-tabs button[aria-selected="true"] { --lift: 12px; z-index: 6; }
+.folder-tabs button[aria-selected="true"] { --lift: 12px; z-index: 7; }
 .folder-panel {
   position: relative; z-index: 6;
   background: var(--panel);

@@ -39,6 +39,7 @@
       <li><a href="#the-tray">The tray</a></li>
       <li><a href="#battery">Battery</a></li>
       <li><a href="#cleaner">Cleaner</a></li>
+      <li><a href="#memory">Memory</a></li>
       <li><a href="#drives">Drives</a></li>
       <li><a href="#space">Space</a></li>
       <li><a href="#backup">Backup</a></li>
@@ -50,7 +51,7 @@
   </nav>
   <article class="docs-body">
     <h1>Fettle docs</h1>
-    <div class="docs-lead"><p>Fettle sits in the Windows tray and looks after the parts of a laptop that wear out or fill up. It has five tabs: Battery, Cleaner, Drives, Space and Backup. This page explains each one and what to do when something looks wrong.</p>
+    <div class="docs-lead"><p>Fettle sits in the Windows tray and looks after the parts of a laptop that wear out or fill up. It has six tabs: Battery, Cleaner, Memory, Drives, Space and Backup. This page explains each one and what to do when something looks wrong.</p>
 </div>
 <section id="install">
 <h2>Install</h2>
@@ -82,24 +83,49 @@
 </section>
 <section id="cleaner">
 <h2>Cleaner</h2>
-<p>The Cleaner looks for things you have probably stopped using:</p>
-<ul>
-<li><code>node_modules</code> folders in projects you have not touched for a while</li>
-<li>old Ren'Py saves</li>
-<li>old screenshots</li>
-<li>anything matching your own <strong>Custom folder rules</strong></li>
-</ul>
-<p>It always shows a list first. Untick what you want to keep, then clean. Files go to the Recycle Bin unless you choose otherwise, and <strong>Undo</strong> puts the last cleanup back.</p>
-<p>Projects you worked on recently are listed as kept and cannot be ticked. You set how many days count as recent, and how old a file must be, under <strong>Settings</strong>.</p>
+<p>The Cleaner shows what is taking room on each drive, in two lists.</p>
+<div class="docs-table"><table>
+<thead><tr><th scope="col">List</th><th scope="col">What is in it</th></tr></thead>
+<tbody>
+<tr><td><strong>Safe to clean</strong> (ticked)</td><td>Temporary files, browser and app caches, crash reports, old <code>node_modules</code> in the project folders you picked, old Ren'Py saves and old screenshots</td></tr>
+<tr><td><strong>Your call</strong> (not ticked)</td><td>Developer caches, build folders, old installers, half finished downloads and your own <strong>Custom folder rules</strong></td></tr>
+</tbody>
+</table></div>
+<p>It always shows the list first. Untick what you want to keep, then clean. Your own files go to the Recycle Bin unless you choose otherwise, and <strong>Undo</strong> puts them back. Caches that programs rebuild are deleted for good, since keeping them in the bin would free no space.</p>
+<p>Files a program has open are left alone. Projects you worked on recently are listed as kept and cannot be ticked. You set how many days count as recent under <strong>Settings</strong>.</p>
+<p>Next to the lists you can empty the Recycle Bin, open Windows' Disk Cleanup, shrink the Windows component store, turn hibernation off to free its file, and see the biggest installed programs.</p>
+</section>
+<section id="memory">
+<h2>Memory</h2>
+<p>The tab lists what is running, how much memory and processor time each program uses, and whether it is part of Windows. <strong>End</strong> closes a program at once, so unsaved work in it is lost. <strong>Free up memory</strong> asks programs to let go of idle memory. It helps for a while, closing a program helps for longer.</p>
+<h3 id="memory-warning-signs">Warning signs</h3>
+<p>Fettle marks programs that look like they are hiding: a name made to look like a Windows one, a Windows name outside the Windows folder, a claim to be from Microsoft without a signature, or an unsigned program running from app data. <strong>Run admin check</strong> also reads Microsoft Defender's exclusions and the tasks that run with full rights.</p>
+<p>These are signs, not proof, and Fettle is not an antivirus. It removes nothing by itself. If something is flagged, open its folder with <strong>Show file</strong> and scan it with Windows Security.</p>
+<h3 id="memory-startup">Starts with Windows</h3>
+<p>Switch off programs you do not need at sign-in. It is the same switch Task Manager uses. Entries set for all users are changed in Windows Settings.</p>
 </section>
 <section id="drives">
 <h2>Drives</h2>
 <p>Each drive gets a verdict based on what Windows reports. For the full table of SMART values, Fettle uses its helper.</p>
 <ul>
+<li>External drives appear when you plug them in. Many USB cases pass SMART values through and some do not.</li>
 <li>The <strong>read test</strong> reads 128 spots across the whole disk. It does not write anything.</li>
 <li>In the background, drives are checked every 30 minutes. You get a notification only when one gets worse or is almost full.</li>
 </ul>
 <p>If a verdict gets worse, copy your important files first and investigate after.</p>
+<h3 id="drives-repair">Repair tools</h3>
+<p>These run Windows' own commands in a window of their own, and Windows asks for permission.</p>
+<div class="docs-table"><table>
+<thead><tr><th scope="col">Button</th><th scope="col">Runs</th></tr></thead>
+<tbody>
+<tr><td>Check for errors</td><td><code>chkdsk</code>, reading only</td></tr>
+<tr><td>Fix errors</td><td><code>chkdsk /f</code>. For C: it waits for the next restart.</td></tr>
+<tr><td>Find bad sectors</td><td><code>chkdsk /r</code>, which can take hours</td></tr>
+<tr><td>Repair Windows files</td><td><code>sfc /scannow</code></td></tr>
+<tr><td>Repair the Windows image</td><td><code>DISM /Online /Cleanup-Image /RestoreHealth</code></td></tr>
+</tbody>
+</table></div>
+<p>They repair the file system and Windows. A photo or document that is damaged on the inside has to come from a backup copy.</p>
 </section>
 <section id="space">
 <h2>Space</h2>
@@ -129,7 +155,7 @@
 </section>
 <section id="the-helper">
 <h2>The helper</h2>
-<p>Three jobs need administrator rights: the charge limit, the full SMART values and the read test. A separate program, <code>fettle-helper.exe</code>, does only those, and closes after a minute.</p>
+<p>Four jobs need administrator rights: the charge limit, the full SMART values, the read test and the admin check on the Memory tab. A separate program, <code>fettle-helper.exe</code>, does only those, and closes after a minute.</p>
 <p>Without installing it, Windows asks for permission each time. <strong>Settings > Install helper</strong> asks once, and also lets Fettle check SMART values in the background.</p>
 </section>
 <section id="shortcuts">
@@ -137,7 +163,7 @@
 <div class="docs-table"><table>
 <thead><tr><th scope="col">Key</th><th scope="col">Does</th></tr></thead>
 <tbody>
-<tr><td><kbd>Ctrl</kbd> <kbd>1</kbd> to <kbd>Ctrl</kbd> <kbd>7</kbd></td><td>Switch tabs</td></tr>
+<tr><td><kbd>Ctrl</kbd> <kbd>1</kbd> to <kbd>Ctrl</kbd> <kbd>8</kbd></td><td>Switch tabs</td></tr>
 <tr><td><kbd>Backspace</kbd></td><td>Go up one folder in Space</td></tr>
 </tbody>
 </table></div>

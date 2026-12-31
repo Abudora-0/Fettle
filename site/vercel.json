@@ -3,12 +3,12 @@
   "redirects": [
     {
       "source": "/download",
-      "destination": "https://github.com/Abudora-0/Fettle/releases/download/v0.3.0/fettle_0.3.0_x64-setup.exe",
+      "destination": "https://github.com/Abudora-0/Fettle/releases/download/v0.4.0/fettle_0.4.0_x64-setup.exe",
       "permanent": false
     },
     {
       "source": "/download/portable",
-      "destination": "https://github.com/Abudora-0/Fettle/releases/download/v0.3.0/fettle_0.3.0_portable.zip",
+      "destination": "https://github.com/Abudora-0/Fettle/releases/download/v0.4.0/fettle_0.4.0_portable.zip",
       "permanent": false
     }
   ],
