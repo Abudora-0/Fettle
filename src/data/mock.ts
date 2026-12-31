@@ -6,9 +6,15 @@ import type {
   BackupStatus,
   BatteryHistory,
   BatterySnapshot,
+  BigProgram,
   ChargeLimitInfo,
   CleanGroup,
   CleanItem,
+  MemoryProgram,
+  MemoryReport,
+  RecycleBin,
+  SecurityCheck,
+  StartupEntry,
   CleanResult,
   Config,
   DiskHealth,
@@ -187,10 +193,118 @@ export const chargeLimit: ChargeLimitInfo = {
 const MB = 1024 ** 2;
 
 function item(id: string, path: string, ageDays: number, bytes: number, kept: string | null = null, count = 1): CleanItem {
-  return { id, path, ageDays, bytes, kept, count };
+  return { id, path, ageDays, bytes, kept, count, label: null };
 }
 
+function cache(id: string, label: string, path: string, bytes: number, count: number): CleanItem {
+  return { id, path, ageDays: null, bytes, kept: null, count, label };
+}
+
+function program(
+  name: string,
+  title: string,
+  kind: MemoryProgram["kind"],
+  mb: number,
+  cpu: number,
+  extra: Partial<MemoryProgram> = {},
+): MemoryProgram {
+  const path = kind === "unknown" ? null : `C:\\Program Files\\${title}\\${name}`;
+  return { name, title, kind, memory: mb * MB, cpu, pids: [1000], path, publisher: null, flags: [], canEnd: kind !== "windows", ...extra };
+}
+
+export const memoryReport: MemoryReport = {
+  total: 8 * GiB,
+  available: 1.4 * GiB,
+  programs: [
+    program("chrome.exe", "Google Chrome", "app", 1810, 6, { publisher: "Google LLC", pids: [1, 2, 3, 4, 5, 6, 7, 8] }),
+    program("Code.exe", "Visual Studio Code", "app", 920, 3, { publisher: "Microsoft Corporation", pids: [9, 10, 11] }),
+    program("dlIhost.exe", "COM Surrogate", "app", 610, 74, {
+      publisher: "Microsoft Corporation",
+      path: "C:\\Users\\you\\AppData\\Roaming\\DLL\\dlIhost.exe",
+      flags: [
+        { level: "danger", text: "Its name is made to look like dllhost.exe, a part of Windows." },
+        { level: "danger", text: "It says it is from Microsoft but is not signed." },
+      ],
+    }),
+    program("MsMpEng.exe", "Microsoft Defender antivirus", "windows", 240, 1),
+    program("Discord.exe", "Discord", "app", 310, 1, { publisher: "Discord Inc.", pids: [12, 13, 14] }),
+    program("dwm.exe", "Desktop window manager", "windows", 130, 2),
+    program("svchost.exe", "Windows services", "windows", 420, 1, { pids: Array.from({ length: 60 }, (_, i) => 20 + i), path: null }),
+    program("explorer.exe", "File Explorer and taskbar", "windows", 115, 0),
+    program("vendorsvc.exe", "vendorsvc", "unknown", 60, 0),
+  ],
+};
+
+export const securityCheck: SecurityCheck = {
+  findings: [
+    {
+      level: "danger",
+      title: "Defender ignores a risky folder",
+      detail: "Nothing in C:\\Users\\you\\AppData\\Roaming\\DLL is scanned. Remove it unless you added it.",
+    },
+  ],
+  exclusions: 1,
+  tasks: 180,
+};
+
+export const startupEntries: StartupEntry[] = [
+  { name: "Discord", command: "C:\\Users\\you\\AppData\\Local\\Discord\\Update.exe", source: "userRun", enabled: true, canChange: true },
+  { name: "Steam", command: "C:\\Program Files (x86)\\Steam\\steam.exe -silent", source: "userRun", enabled: false, canChange: true },
+  { name: "SecurityHealth", command: "%windir%\\system32\\SecurityHealthSystray.exe", source: "machineRun", enabled: true, canChange: false },
+];
+
+export const bigPrograms: BigProgram[] = [
+  { name: "Visual Studio Build Tools", publisher: "Microsoft Corporation", bytes: 6.2 * GiB },
+  { name: "Android Studio", publisher: "Google LLC", bytes: 3.1 * GiB },
+  { name: "Microsoft SQL Server", publisher: "Microsoft Corporation", bytes: 2.2 * GiB },
+  { name: "Steam", publisher: "Valve", bytes: 0.9 * GiB },
+];
+
+export const recycleBins: RecycleBin[] = [
+  { letter: "C", bytes: 1.4 * GiB, count: 86 },
+  { letter: "D", bytes: 320 * MB, count: 4 },
+];
+
 const mockGroups: CleanGroup[] = [
+  {
+    id: "temp",
+    title: "Temporary files",
+    detail: "Scratch files programs left behind, a day old or more",
+    bytes: 1.1 * GiB,
+    checked: true,
+    showItems: true,
+    permanent: true,
+    errors: [],
+    items: [cache("temp:0", "Your temporary folder", "C:\\Users\\you\\AppData\\Local\\Temp", 1.1 * GiB, 4210)],
+  },
+  {
+    id: "browsers",
+    title: "Browser caches",
+    detail: "Saved copies of web pages. Sign-ins, history and bookmarks stay",
+    bytes: 1.7 * GiB,
+    checked: true,
+    showItems: true,
+    permanent: true,
+    errors: [],
+    items: [
+      cache("browsers:0", "Chrome cache", "C:\\Users\\you\\AppData\\Local\\Google\\Chrome", 1.2 * GiB, 9100),
+      cache("browsers:1", "Edge cache", "C:\\Users\\you\\AppData\\Local\\Microsoft\\Edge", 0.5 * GiB, 3020),
+    ],
+  },
+  {
+    id: "dev",
+    title: "Developer download caches",
+    detail: "Packages your tools will download again when a project needs them",
+    bytes: 2.2 * GiB,
+    checked: false,
+    showItems: true,
+    permanent: true,
+    errors: [],
+    items: [
+      cache("dev:0", "Cargo downloads", "C:\\Users\\you\\.cargo\\registry", 1.5 * GiB, 18000),
+      cache("dev:1", "npm cache", "C:\\Users\\you\\AppData\\Local\\npm-cache", 0.7 * GiB, 5200),
+    ],
+  },
   {
     id: "node_modules",
     title: "node_modules",
@@ -198,6 +312,7 @@ const mockGroups: CleanGroup[] = [
     bytes: 2.4 * GiB,
     checked: true,
     showItems: true,
+    permanent: false,
     errors: [],
     items: [
       item("node_modules:0", "C:\\dev\\portfolio-site\\node_modules", 94, 612 * MB),
@@ -216,6 +331,7 @@ const mockGroups: CleanGroup[] = [
     bytes: 0.5 * GiB,
     checked: true,
     showItems: true,
+    permanent: false,
     errors: [],
     items: [
       item("renpy:0", "C:\\Users\\you\\AppData\\Roaming\\RenPy\\SummerNights-1650000000", 44, 0.3 * GiB, null, 22),
@@ -229,6 +345,7 @@ const mockGroups: CleanGroup[] = [
     bytes: 0.3 * GiB,
     checked: true,
     showItems: false,
+    permanent: false,
     errors: [],
     items: [item("screenshots:0", "C:\\Users\\you\\Pictures\\Screenshots", 31, 0.3 * GiB, null, 212)],
   },
@@ -239,6 +356,7 @@ const mockGroups: CleanGroup[] = [
     bytes: 0.6 * GiB,
     checked: false,
     showItems: false,
+    permanent: false,
     errors: [],
     items: [item("custom-0:0", "C:\\Users\\you\\Downloads\\installers", 63, 0.6 * GiB, null, 6)],
   },
@@ -278,7 +396,8 @@ export function cleanResult(ids: string[]): CleanResult {
   return {
     cleanedBytes,
     cleanedCount: ids.length,
-    recycled: true,
+    removedBytes: 0,
+    inUse: 0,
     failures: [],
     canUndo: true,
     freeBytes: 67 * GiB,

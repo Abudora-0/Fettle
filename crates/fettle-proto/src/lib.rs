@@ -56,6 +56,8 @@ pub enum Command {
     /// Times one read of a raw disk. Only timing and an error code come back, never the data.
     ReadSample { disk_number: u32, offset: u64, len: u32 },
     MftScan { volume: char },
+    /// Defender exclusions, scheduled tasks and process files, for the malware check.
+    SecurityScan,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -72,6 +74,24 @@ pub enum Payload {
     ChargeLimit(ChargeLimitInfo),
     Smart(SmartRaw),
     Sample(ReadSample),
+    Security(SecurityFacts),
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct SecurityFacts {
+    pub excluded_paths: Vec<String>,
+    pub excluded_processes: Vec<String>,
+    pub tasks: Vec<Task>,
+    /// (process id, exe path)
+    pub processes: Vec<(u32, String)>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Task {
+    pub name: String,
+    pub command: String,
+    /// Runs with full system rights.
+    pub system: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]

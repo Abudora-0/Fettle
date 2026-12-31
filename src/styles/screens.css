@@ -180,6 +180,197 @@
   padding: 16px 0;
   cursor: pointer;
 }
+.mem-bar {
+  display: flex;
+  height: 16px;
+  border-radius: var(--r-pill);
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.14);
+}
+.mem-bar span {
+  display: block;
+  height: 100%;
+}
+.mem-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 11.5px;
+  color: var(--ground);
+}
+.mem-legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  margin-right: 6px;
+}
+
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-pill);
+  background: var(--mist);
+}
+.seg button {
+  border: 0;
+  background: transparent;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.seg button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.proc {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1.5px solid var(--line);
+}
+.proc.danger {
+  background: var(--rose-tint);
+  border-radius: var(--r-tile);
+  border-top-color: transparent;
+  padding: 12px 14px;
+}
+.proc-main {
+  flex: 1;
+  min-width: 0;
+}
+.proc-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.proc-name b {
+  font-family: var(--font-display);
+  font-size: 17px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.proc-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 4px;
+  font-size: 11px;
+  align-items: center;
+}
+.kind {
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--lime);
+}
+.kind.windows {
+  background: var(--sky);
+}
+.kind.unknown {
+  background: var(--haze);
+}
+.proc-flag {
+  margin-top: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--rose);
+}
+.proc-num {
+  width: 90px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.proc-num b {
+  font-family: var(--font-display);
+  font-size: 17px;
+}
+.proc-num .m {
+  font-size: 11px;
+  min-height: 15px;
+}
+.proc-meter {
+  width: 100%;
+  height: 5px;
+  margin-top: 4px;
+  border-radius: var(--r-pill);
+  background: var(--track);
+  overflow: hidden;
+}
+.proc-meter div {
+  height: 100%;
+  background: var(--ink);
+}
+.proc-actions {
+  width: 76px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  font-size: 11.5px;
+}
+
+.finding {
+  padding: 8px 0;
+  border-top: 1.5px solid rgb(42 36 80 / 0.15);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.startup-path {
+  font-size: 10.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tool-row.repair {
+  padding: 10px 4px;
+  border-top: 1.5px solid var(--line);
+}
+
+.clean-section {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 14px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--ink);
+}
+.clean-section h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.tool-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.tool-title {
+  font-weight: 700;
+  font-size: 15px;
+}
+.tool-about {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.tool-row .btn {
+  flex: none;
+}
+
 .clean-item {
   display: flex;
   align-items: center;

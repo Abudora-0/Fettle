@@ -2,7 +2,7 @@
 
 use tauri::{AppHandle, Emitter, Manager, State};
 
-use super::{CleanResult, Cleaner, ScanReport, UndoResult};
+use super::{bin, CleanResult, Cleaner, ScanReport, UndoResult};
 use crate::{notify, window, AppState};
 
 /// "3.2 GB", "612 MB", the same way the UI writes sizes.
@@ -70,6 +70,16 @@ fn undo(app: &AppHandle) -> Result<UndoResult, String> {
 }
 
 #[tauri::command]
+pub async fn recycle_bins() -> Result<Vec<bin::Bin>, String> {
+    blocking(bin::all).await
+}
+
+#[tauri::command]
+pub async fn recycle_bin_empty(letter: char) -> Result<Vec<bin::Bin>, String> {
+    blocking(move || bin::empty(letter).map(|_| bin::all())).await?
+}
+
+#[tauri::command]
 pub async fn pick_folder(app: AppHandle) -> Result<Option<String>, String> {
     let owner = app.get_webview_window(window::MAIN).and_then(|w| w.hwnd().ok()).map(|h| h.0 as isize);
     blocking(move || crate::picker::pick_folder(owner)).await?.map(|p| p.map(|p| p.display().to_string()))
@@ -80,7 +90,11 @@ fn toast_cleaned(app: &AppHandle, r: &CleanResult) {
         return;
     }
     let title = format!("Cleaned {}", human(r.cleaned_bytes));
-    let mut body = if r.recycled { "Moved to the Recycle Bin.".to_string() } else { "Deleted for good.".to_string() };
+    let mut body = match r.removed_bytes {
+        0 => "Moved to the Recycle Bin.".to_string(),
+        n if n == r.cleaned_bytes => "Deleted for good.".to_string(),
+        n => format!("{} of caches deleted, the rest is in the Recycle Bin.", human(n)),
+    };
     if let (Some(drive), Some(free)) = (&r.drive, r.free_bytes) {
         body.push_str(&format!(" Space free on {drive} is now {}.", human(free)));
     }

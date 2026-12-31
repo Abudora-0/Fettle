@@ -35,6 +35,7 @@ const START_TIMEOUT: Duration = Duration::from_secs(90);
 /// The task starts the helper in about a second; give up on it well before that timeout.
 const TASK_TIMEOUT: Duration = Duration::from_secs(15);
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+/// Room for the security scan, the biggest answer: hundreds of tasks and processes.
 const MAX_RESPONSE: u64 = 64 * MAX_LINE as u64;
 
 static LOCK: Mutex<()> = Mutex::new(());

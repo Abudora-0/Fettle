@@ -141,6 +141,8 @@ export interface CleanItem {
   ageDays: number | null;
   /** Why the item stays. Kept items cannot be selected. */
   kept: string | null;
+  /** A name to show instead of the path. */
+  label: string | null;
 }
 
 export interface CleanGroup {
@@ -150,6 +152,8 @@ export interface CleanGroup {
   bytes: number;
   checked: boolean;
   showItems: boolean;
+  /** Removed for good even with the Recycle Bin on. */
+  permanent: boolean;
   items: CleanItem[];
   errors: string[];
 }
@@ -166,12 +170,73 @@ export interface ScanReport {
 export interface CleanResult {
   cleanedBytes: number;
   cleanedCount: number;
-  recycled: boolean;
+  /** The part of cleanedBytes that is gone for good. */
+  removedBytes: number;
+  /** Cache files left because a program had them open. */
+  inUse: number;
   failures: { path: string; reason: string }[];
   canUndo: boolean;
   freeBytes: number | null;
   drive: string | null;
   report: ScanReport;
+}
+
+export interface RecycleBin {
+  letter: string;
+  bytes: number;
+  count: number;
+}
+
+export type Tool =
+  | { name: "diskCleanup" | "shrinkWindows" | "hibernateOff" | "hibernateOn" | "systemFiles" | "repairImage" }
+  | { name: "checkDrive" | "fixDrive" | "surfaceScan"; letter: string };
+
+export interface Flag {
+  level: "watch" | "danger";
+  text: string;
+}
+
+export interface MemoryProgram {
+  name: string;
+  title: string;
+  publisher: string | null;
+  path: string | null;
+  kind: "windows" | "app" | "unknown";
+  memory: number;
+  /** Percent of the whole CPU, null on the first reading. */
+  cpu: number | null;
+  pids: number[];
+  flags: Flag[];
+  canEnd: boolean;
+}
+
+export interface MemoryReport {
+  total: number;
+  available: number;
+  /** Biggest first. */
+  programs: MemoryProgram[];
+}
+
+export interface SecurityCheck {
+  findings: { level: "watch" | "danger"; title: string; detail: string }[];
+  exclusions: number;
+  tasks: number;
+}
+
+export type StartupSource = "userRun" | "machineRun" | "machineRun32" | "userFolder" | "commonFolder";
+
+export interface StartupEntry {
+  name: string;
+  command: string;
+  source: StartupSource;
+  enabled: boolean;
+  canChange: boolean;
+}
+
+export interface BigProgram {
+  name: string;
+  publisher: string;
+  bytes: number | null;
 }
 
 export interface UndoResult {
@@ -224,7 +289,7 @@ export interface Config {
   };
 }
 
-export type Tab = "overview" | "battery" | "cleaner" | "drives" | "space" | "backup" | "settings";
+export type Tab = "overview" | "battery" | "cleaner" | "memory" | "drives" | "space" | "backup" | "settings";
 
 export type UpdateStatus =
   | { state: "idle" | "checking" | "upToDate" }

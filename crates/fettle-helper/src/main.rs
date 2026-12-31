@@ -9,6 +9,7 @@
 mod dell;
 mod disk;
 mod install;
+mod security;
 mod server;
 
 fn main() {

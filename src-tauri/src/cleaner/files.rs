@@ -9,7 +9,7 @@ use rayon::prelude::*;
 
 use super::safety::{is_reparse, Guard, Shape};
 use super::walk;
-use super::{age_days, Found, Group, Item, Plan};
+use super::{age_days, Disposal, Found, Group, Item, Plan};
 use crate::config::CustomRule;
 
 const IMAGES: &[&str] = &["*.png", "*.jpg", "*.jpeg", "*.gif", "*.bmp", "*.webp", "*.heic"];
@@ -87,6 +87,7 @@ fn group_from(
             count: files.len() as u64,
             age_days: files.iter().filter_map(|f| f.2).min(),
             kept: None,
+            label: None,
         });
         plans.push((
             id,
@@ -94,7 +95,7 @@ fn group_from(
                 root: root.to_path_buf(),
                 shape: Shape::File,
                 targets: files.into_iter().map(|(p, b, _)| (p, b)).collect(),
-                always_recycle: false,
+                disposal: Disposal::Setting,
             },
         ));
     }

@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
 use tauri::{AppHandle, Emitter, Manager};
+use windows::Win32::Storage::FileSystem::GetLogicalDrives;
 
 use super::status::Status;
 use super::{read_smart, report, DrivesReport, Volume};
@@ -14,7 +15,23 @@ use crate::{config, notify, window, AppState};
 const FIRST: Duration = Duration::from_secs(120);
 const EVERY: Duration = Duration::from_secs(30 * 60);
 
+/// Tells the window when a drive is plugged in or pulled out. Asking for the letters costs nothing.
+fn watch_plugs(app: AppHandle) {
+    let _ = std::thread::Builder::new().name("drive-plugs".into()).spawn(move || {
+        let mut letters = unsafe { GetLogicalDrives() };
+        loop {
+            std::thread::sleep(Duration::from_secs(4));
+            let now = unsafe { GetLogicalDrives() };
+            if now != letters {
+                letters = now;
+                let _ = app.emit("drives-changed", ());
+            }
+        }
+    });
+}
+
 pub fn start(app: &AppHandle) {
+    watch_plugs(app.clone());
     let app = app.clone();
     let _ = std::thread::Builder::new().name("drive-watch".into()).spawn(move || {
         std::thread::sleep(FIRST);

@@ -8,7 +8,10 @@ pub mod helper;
 pub mod memory;
 pub mod notify;
 pub mod picker;
+pub mod procs;
 pub mod space;
+pub mod startup;
+pub mod tools;
 pub mod tray;
 pub mod update;
 pub mod window;
@@ -262,6 +265,23 @@ async fn helper_install(install: bool) -> Result<helper::Install, String> {
     blocking(move || helper::set_installed(install).map(|_| helper::install_state())).await?
 }
 
+/// Starts one of Windows' own tools. The permission prompt is answered off the UI thread.
+#[tauri::command]
+async fn tool_run(tool: tools::Tool) -> Result<(), String> {
+    blocking(move || tools::run(tool)).await?
+}
+
+#[tauri::command]
+async fn big_programs() -> Result<Vec<backup::apps::App>, String> {
+    blocking(|| backup::apps::biggest(8)).await
+}
+
+/// Windows' own list of installed apps, where they can be removed.
+#[tauri::command]
+fn open_uninstall() -> Result<(), String> {
+    std::process::Command::new("explorer.exe").arg("ms-settings:appsfeatures").spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn update_info(app: AppHandle) -> update::Info {
     update::info(&app)
@@ -343,6 +363,7 @@ pub fn run() {
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--tray"])))
         .manage(AppState::new(cfg))
         .manage(cleaner::Cleaner::default())
+        .manage(procs::Procs::default())
         .manage(space::Space::default())
         .manage(backup::Backup::default())
         .manage(update::Updates::default())
@@ -373,6 +394,17 @@ pub fn run() {
             update_install,
             helper_status,
             helper_install,
+            tool_run,
+            big_programs,
+            open_uninstall,
+            procs::commands::memory_report,
+            procs::commands::process_end,
+            procs::commands::memory_trim,
+            procs::commands::process_reveal,
+            procs::commands::security_check,
+            procs::commands::startup_list,
+            procs::commands::startup_set,
+            procs::commands::startup_settings,
             backup_status,
             backup_run,
             backup_cancel,
@@ -384,6 +416,8 @@ pub fn run() {
             cleaner::commands::cleaner_clean,
             cleaner::commands::cleaner_undo,
             cleaner::commands::pick_folder,
+            cleaner::commands::recycle_bins,
+            cleaner::commands::recycle_bin_empty,
             quit,
         ])
         .setup(|app| {

@@ -22,6 +22,10 @@ pub enum Shape {
     RenpySave,
     /// Any regular file, never a directory.
     File,
+    /// A directory named target next to a Cargo.toml.
+    CargoTarget,
+    /// A file in one of the cache folders fettle knows, which may sit inside app data.
+    Cache,
 }
 
 /// Lowercased components of a plain absolute path on a drive letter. None for relative paths,
@@ -102,9 +106,32 @@ impl Guard {
         Ok(())
     }
 
+    /// Like `check_root`, for the cache folders fettle picks itself. They live in app data, which
+    /// is otherwise off limits.
+    pub fn check_cache_root(&self, root: &Path) -> Result<(), String> {
+        let p = parts(root).ok_or("not a plain local folder path")?;
+        if p.len() < 3 {
+            return Err("too close to the top of the drive".into());
+        }
+        if self.system.iter().any(|s| within(root, s) || within(s, root)) {
+            return Err("this folder belongs to Windows or installed programs".into());
+        }
+        if self.protected.iter().any(|s| strictly_within(s, root)) {
+            return Err("this folder contains your user profile or app data".into());
+        }
+        if std::fs::symlink_metadata(root).is_ok_and(|m| is_reparse(&m)) {
+            return Err("this folder is a link, fettle does not follow those".into());
+        }
+        Ok(())
+    }
+
     /// The full check for one deletion target that was found under `root`.
     pub fn check(&self, target: &Path, root: &Path, shape: Shape) -> Result<(), String> {
-        self.check_root(root)?;
+        if shape == Shape::Cache {
+            self.check_cache_root(root)?;
+        } else {
+            self.check_root(root)?;
+        }
         if parts(target).is_none() {
             return Err("not a plain local path".into());
         }
@@ -137,7 +164,8 @@ impl Guard {
         let shape_ok = match shape {
             Shape::NodeModules => meta.is_dir() && name == "node_modules",
             Shape::RenpySave => meta.is_file() && name.ends_with(".save"),
-            Shape::File => meta.is_file(),
+            Shape::File | Shape::Cache => meta.is_file(),
+            Shape::CargoTarget => meta.is_dir() && name == "target" && target.with_file_name("Cargo.toml").is_file(),
         };
         if !shape_ok {
             return Err("not the kind of item this group deletes".into());

@@ -66,6 +66,8 @@ export interface DriveView {
   usedBytes: number;
   totalBytes: number;
   removable: boolean;
+  /** "NTFS", "exFAT". */
+  fileSystem: string;
   /** Almost full. */
   low: boolean;
   status: DriveStatus;
@@ -97,6 +99,7 @@ export function driveViews(report: DrivesReport): DriveView[] {
       usedBytes: v.totalBytes - v.freeBytes,
       totalBytes: v.totalBytes,
       removable: v.removable,
+      fileSystem: v.fileSystem,
       low: v.low,
       status: h?.status ?? "nodata",
       reason: h?.reason ?? null,

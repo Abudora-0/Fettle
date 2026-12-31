@@ -36,9 +36,11 @@ pub fn tick(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || {
         if let Ok(report) = scan_now(&app) {
-            if report.found_bytes >= MIN_BYTES {
-                let title = format!("{} is ready to clean", human(report.found_bytes));
-                let body = "Old node_modules, saves and screenshots. Nothing goes until you say so.";
+            // Only what is ticked by default: the rest is the user's call.
+            let ready: u64 = report.groups.iter().filter(|g| g.checked).map(|g| g.bytes).sum();
+            if ready >= MIN_BYTES {
+                let title = format!("{} is ready to clean", human(ready));
+                let body = "Temporary files, caches and other leftovers. Nothing goes until you say so.";
                 let toast = notify::Toast {
                     tag: "reminder",
                     title: &title,

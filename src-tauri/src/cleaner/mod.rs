@@ -1,9 +1,12 @@
-//! Cleaner: finds stale node_modules, old Ren'Py saves, old screenshots and files matched by
-//! the user's folder rules. Nothing is deleted during a scan. Cleaning works on item ids from
+//! Cleaner: finds junk (temp files, caches, crash reports, old downloads), stale build folders,
+//! old Ren'Py saves, old screenshots and files matched by the user's folder rules. Nothing is
+//! deleted during a scan. Cleaning works on item ids from
 //! the last scan only, and every path is checked again right before it goes.
 
 pub mod commands;
+pub mod bin;
 pub mod files;
+pub mod junk;
 pub mod log;
 pub mod node;
 pub mod reminder;
@@ -33,6 +36,8 @@ pub struct Item {
     pub age_days: Option<u32>,
     /// Why this item stays. Kept items are shown but cannot be cleaned.
     pub kept: Option<String>,
+    /// A name to show instead of the path.
+    pub label: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -45,8 +50,10 @@ pub struct Group {
     pub bytes: u64,
     /// Selected by default.
     pub checked: bool,
-    /// node_modules and Ren'Py list their items; the file groups are one row.
+    /// Some groups list their items, the others are one row.
     pub show_items: bool,
+    /// Removed for good even with the Recycle Bin on. Caches rebuild themselves.
+    pub permanent: bool,
     pub items: Vec<Item>,
     pub errors: Vec<String>,
 }
@@ -60,6 +67,7 @@ impl Group {
             bytes: 0,
             checked,
             show_items,
+            permanent: false,
             items: Vec::new(),
             errors: Vec::new(),
         }
@@ -76,8 +84,17 @@ pub struct Plan {
     pub root: PathBuf,
     pub shape: Shape,
     pub targets: Vec<(PathBuf, u64)>,
+    pub disposal: Disposal,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Disposal {
+    /// Recycle Bin or not, as the user set it.
+    Setting,
     /// Ren'Py saves never skip the Recycle Bin.
-    pub always_recycle: bool,
+    Recycle,
+    /// Caches go for good, or cleaning them would free nothing.
+    Delete,
 }
 
 pub struct Found {
@@ -108,7 +125,10 @@ pub struct Failure {
 pub struct CleanResult {
     pub cleaned_bytes: u64,
     pub cleaned_count: u64,
-    pub recycled: bool,
+    /// The part of `cleaned_bytes` that is gone for good.
+    pub removed_bytes: u64,
+    /// Cache files left because a program had them open.
+    pub in_use: u64,
     pub failures: Vec<Failure>,
     pub can_undo: bool,
     /// Free space on the drive of the first cleaned path, after cleaning.
@@ -187,8 +207,13 @@ impl Cleaner {
         let pool = walk::pool();
         let found: Vec<Found> = pool.install(|| {
             let mut out = Vec::new();
-            progress("node_modules");
-            out.push(node::scan(&cfg.project_roots, cfg.active_project_days, &guard, cancel, now));
+            progress("temporary files and caches");
+            out.extend(junk::scan(&junk::Places::from_env(), cfg.old_after_days, &guard, cancel, now));
+            progress("build folders");
+            // Without folders of the user's own, look everywhere but Windows and programs.
+            let auto = cfg.project_roots.is_empty();
+            let roots = if auto { node::project_places(&guard) } else { cfg.project_roots.clone() };
+            out.extend(node::scan(&roots, auto, cfg.active_project_days, &guard, cancel, now));
             progress("Ren'Py saves");
             out.push(renpy::scan(renpy::default_dir().as_deref(), cfg.old_after_days, &guard, cancel, now));
             progress("screenshots");
@@ -204,6 +229,10 @@ impl Cleaner {
         let mut plans = HashMap::new();
         let mut groups = Vec::new();
         for f in found {
+            // Empty groups would only be noise, unless they have something to say.
+            if f.group.items.is_empty() && f.group.errors.is_empty() && !f.group.id.starts_with("custom-") {
+                continue;
+            }
             plans.extend(f.plans);
             groups.push(f.group);
         }
@@ -229,7 +258,8 @@ impl Cleaner {
         let mut result = CleanResult {
             cleaned_bytes: 0,
             cleaned_count: 0,
-            recycled: true,
+            removed_bytes: 0,
+            in_use: 0,
             failures: Vec::new(),
             can_undo: false,
             free_bytes: None,
@@ -241,20 +271,36 @@ impl Cleaner {
 
         let wanted: HashSet<&String> = ids.iter().collect();
         for (id, plan) in last.plans.iter_mut().filter(|(id, _)| wanted.contains(id)) {
-            let recycle = recycle_bin || plan.always_recycle;
-            result.recycled &= recycle;
+            let recycle = match plan.disposal {
+                Disposal::Setting => recycle_bin,
+                Disposal::Recycle => true,
+                Disposal::Delete => false,
+            };
+            // A cache is thousands of files: one log line for the lot, and no list of busy ones.
+            let cache = plan.disposal == Disposal::Delete;
+            let mut cache_bytes = 0;
             let mut remaining = Vec::new();
             for (path, bytes) in plan.targets.drain(..) {
                 let outcome = guard.check(&path, &plan.root, plan.shape).and_then(|_| remove(&path, plan.shape, recycle));
                 match outcome {
                     Ok(()) => {
-                        log.line(if recycle { "recycled" } else { "deleted" }, bytes, &path, Some(id));
+                        if cache {
+                            cache_bytes += bytes;
+                        } else {
+                            log.line(if recycle { "recycled" } else { "deleted" }, bytes, &path, Some(id));
+                        }
                         result.cleaned_bytes += bytes;
                         result.cleaned_count += 1;
                         first_done.get_or_insert_with(|| path.clone());
                         if recycle {
                             recycled_paths.push(path);
+                        } else {
+                            result.removed_bytes += bytes;
                         }
+                    }
+                    Err(reason) if cache && reason == IN_USE => {
+                        result.in_use += 1;
+                        remaining.push((path, bytes));
                     }
                     Err(reason) => {
                         log.line("skipped", bytes, &path, Some(&reason));
@@ -262,6 +308,9 @@ impl Cleaner {
                         remaining.push((path, bytes));
                     }
                 }
+            }
+            if cache_bytes > 0 {
+                log.line("deleted", cache_bytes, &plan.root, Some(id));
             }
             plan.targets = remaining;
         }
@@ -273,11 +322,18 @@ impl Cleaner {
                 Some(p) => {
                     item.bytes = p.targets.iter().map(|t| t.1).sum();
                     item.count = p.targets.len() as u64;
+                    // What a program held open is not waiting to be cleaned any more.
+                    if wanted.contains(&item.id) && p.disposal == Disposal::Delete {
+                        item.kept = Some("In use".into());
+                    }
                     true
                 }
                 None => item.kept.is_some() || !wanted.contains(&item.id),
             });
             g.finish();
+        }
+        for item in last.report.groups.iter().flat_map(|g| &g.items).filter(|i| i.kept.is_some()) {
+            last.plans.remove(&item.id);
         }
         last.report.found_bytes = last.report.groups.iter().map(|g| g.bytes).sum();
         result.report = last.report.clone();
@@ -330,14 +386,23 @@ impl Cleaner {
 fn remove(path: &Path, shape: Shape, recycle: bool) -> Result<(), String> {
     let r = if recycle {
         trash::delete(path).map_err(|e| e.to_string())
-    } else if shape == Shape::NodeModules {
+    } else if matches!(shape, Shape::NodeModules | Shape::CargoTarget) {
         // remove_dir_all does not follow junctions inside the tree.
         std::fs::remove_dir_all(path).map_err(|e| e.to_string())
     } else {
         std::fs::remove_file(path).map_err(|e| e.to_string())
     };
-    r.map_err(|e| if e.contains("used by another") || e.contains("os error 32") { "open in another program".into() } else { e })
+    r.map_err(|e| {
+        // Windows says "access denied" rather than "in use" for a running program's file.
+        if e.contains("used by another") || e.contains("os error 32") || e.contains("os error 5") {
+            IN_USE.into()
+        } else {
+            e
+        }
+    })
 }
+
+const IN_USE: &str = "open in another program";
 
 fn drive_of(p: &Path) -> Option<String> {
     match p.components().next()? {
@@ -379,7 +444,7 @@ mod tests {
     /// Scans with "untouched for 0 days" so the fresh test project counts as stale.
     fn scanned(root: &Path) -> (Cleaner, String) {
         let guard = Guard::from_env();
-        let f = node::scan(&[root.to_path_buf()], 0, &guard, &AtomicBool::new(false), SystemTime::now());
+        let f = node::scan(&[root.to_path_buf()], false, 0, &guard, &AtomicBool::new(false), SystemTime::now()).remove(0);
         let id = f.plans[0].0.clone();
         let report = ScanReport { found_bytes: f.group.bytes, groups: vec![f.group], took_ms: 0, finished_at: 0, cancelled: false };
         let c = Cleaner::default();
@@ -449,7 +514,7 @@ mod tests {
         let root = project("undo");
         let (c, id) = scanned(&root);
         let r = c.clean(&[id], true).unwrap();
-        assert!(r.can_undo && r.recycled);
+        assert!(r.can_undo && r.removed_bytes == 0);
         assert!(!root.join("app/node_modules").exists());
         let u = c.undo().unwrap();
         assert_eq!((u.restored, u.missing), (1, 0));

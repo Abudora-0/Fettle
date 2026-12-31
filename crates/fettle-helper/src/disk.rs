@@ -14,6 +14,7 @@ use windows::Win32::Storage::FileSystem::{
 };
 use windows::Win32::Storage::IscsiDisc::{
     ATA_FLAGS_DATA_IN, ATA_FLAGS_DRDY_REQUIRED, ATA_PASS_THROUGH_EX, IOCTL_ATA_PASS_THROUGH,
+    IOCTL_SCSI_PASS_THROUGH_DIRECT, SCSI_IOCTL_DATA_IN, SCSI_PASS_THROUGH_DIRECT,
 };
 use windows::Win32::System::Ioctl::{
     NVMeDataTypeLogPage, PropertyStandardQuery, ProtocolTypeNvme, StorageDeviceProperty,
@@ -88,8 +89,8 @@ pub fn smart(n: u32) -> Result<SmartRaw, HelperError> {
     if bus == Some(BusTypeNvme) {
         nvme(&disk)
     } else if bus == Some(BusTypeUsb) {
-        // Some USB bridges pass ATA commands through, most do not.
-        ata(&disk).map_err(|_| not_supported())
+        // USB boxes speak SCSI. Most that pass health data on want the ATA command wrapped in it.
+        ata(&disk).or_else(|_| sat(&disk)).map_err(|_| not_supported())
     } else {
         ata(&disk)
     }
@@ -130,6 +131,58 @@ fn ata(disk: &Disk) -> Result<SmartRaw, HelperError> {
         _ => None,
     });
     Ok(SmartRaw::Ata { passed, data: to_hex(&data), thresholds })
+}
+
+#[repr(C)]
+struct SatBuf {
+    pt: SCSI_PASS_THROUGH_DIRECT,
+    sense: [u8; 32],
+}
+
+/// The 16 byte ATA PASS-THROUGH command of the SCSI to ATA translation standard, for one SMART
+/// subcommand that reads a sector.
+fn sat_cdb(feature: u8) -> [u8; 16] {
+    let mut cdb = [0u8; 16];
+    cdb[0] = 0x85;
+    cdb[1] = 4 << 1; // PIO data in
+    cdb[2] = 0x0e; // from the drive, length is the sector count, in blocks
+    cdb[4] = feature;
+    cdb[6] = 1; // one sector
+    cdb[8] = 1;
+    cdb[10] = 0x4f;
+    cdb[12] = 0xc2;
+    cdb[13] = 0xa0;
+    cdb[14] = 0xb0; // SMART
+    cdb
+}
+
+fn sat_read(disk: &Disk, feature: u8) -> Result<[u8; 512], HelperError> {
+    let mut data = Block([0; 4096]);
+    let mut buf = SatBuf { pt: SCSI_PASS_THROUGH_DIRECT::default(), sense: [0; 32] };
+    buf.pt.Length = size_of::<SCSI_PASS_THROUGH_DIRECT>() as u16;
+    buf.pt.CdbLength = 16;
+    buf.pt.SenseInfoLength = buf.sense.len() as u8;
+    buf.pt.SenseInfoOffset = offset_of!(SatBuf, sense) as u32;
+    buf.pt.DataIn = SCSI_IOCTL_DATA_IN as u8;
+    buf.pt.DataTransferLength = 512;
+    buf.pt.TimeOutValue = 5;
+    buf.pt.DataBuffer = data.0.as_mut_ptr().cast();
+    buf.pt.Cdb = sat_cdb(feature);
+    disk.ioctl(IOCTL_SCSI_PASS_THROUGH_DIRECT, &mut buf)
+        .map_err(|e| failed(format!("SMART command failed: {}", e.message())))?;
+    let sector: [u8; 512] = data.0[..512].try_into().unwrap_or([0; 512]);
+    // A box that ignores the command answers with nothing at all.
+    if buf.pt.ScsiStatus != 0 || sector.iter().all(|&b| b == 0) {
+        return Err(failed("the drive rejected the SMART command".into()));
+    }
+    Ok(sector)
+}
+
+fn sat(disk: &Disk) -> Result<SmartRaw, HelperError> {
+    let data = sat_read(disk, SMART_READ_DATA)?;
+    let thresholds = sat_read(disk, SMART_READ_THRESHOLDS).ok().map(|t| to_hex(&t));
+    // The overall pass or fail answer lives in the status registers, which many boxes drop.
+    Ok(SmartRaw::Ata { passed: None, data: to_hex(&data), thresholds })
 }
 
 fn nvme(disk: &Disk) -> Result<SmartRaw, HelperError> {
@@ -216,6 +269,13 @@ mod tests {
         assert_eq!(offset_of!(AtaBuf, data), size_of::<ATA_PASS_THROUGH_EX>());
         assert_eq!(size_of::<ATA_PASS_THROUGH_EX>(), 48);
         assert_eq!(size_of::<STORAGE_PROTOCOL_SPECIFIC_DATA>(), 40);
+    }
+
+    #[test]
+    fn sat_wraps_the_smart_read() {
+        let c = sat_cdb(SMART_READ_DATA);
+        assert_eq!((c[0], c[4], c[6], c[10], c[12], c[14]), (0x85, 0xd0, 1, 0x4f, 0xc2, 0xb0));
+        assert_eq!(size_of::<SCSI_PASS_THROUGH_DIRECT>(), 56);
     }
 
     #[test]

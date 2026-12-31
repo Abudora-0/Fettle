@@ -7,7 +7,7 @@ use std::time::SystemTime;
 
 use super::safety::{is_reparse, Guard, Shape};
 use super::walk;
-use super::{age_days, Found, Group, Item, Plan};
+use super::{age_days, Disposal, Found, Group, Item, Plan};
 
 pub fn default_dir() -> Option<PathBuf> {
     std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("RenPy"))
@@ -62,6 +62,7 @@ pub fn scan(dir: Option<&Path>, old_days: u32, guard: &Guard, cancel: &AtomicBoo
             count: old.len() as u64,
             age_days: old.iter().filter_map(|s| age_days(s.2, now)).min(),
             kept: None,
+            label: None,
         });
         plans.push((
             id,
@@ -69,7 +70,7 @@ pub fn scan(dir: Option<&Path>, old_days: u32, guard: &Guard, cancel: &AtomicBoo
                 root: dir.to_path_buf(),
                 shape: Shape::RenpySave,
                 targets: old.into_iter().map(|(p, b, _)| (p, b)).collect(),
-                always_recycle: true,
+                disposal: Disposal::Recycle,
             },
         ));
     }
@@ -107,7 +108,7 @@ mod tests {
         let targets: Vec<_> = f.plans[0].1.targets.iter().map(|t| t.0.file_name().unwrap().to_owned()).collect();
         assert_eq!(targets.len(), 2);
         assert!(!targets.iter().any(|t| t == "auto-1-LT1.save" || t == "persistent"));
-        assert!(f.plans[0].1.always_recycle);
+        assert_eq!(f.plans[0].1.disposal, Disposal::Recycle);
         assert_eq!(f.group.bytes, 20);
 
         let _ = fs::remove_dir_all(dir);

@@ -9,6 +9,7 @@ import { Close, Gear, Logo, Maximize, Minimize } from "./components/icons";
 import { Overview } from "./screens/Overview";
 import { Battery } from "./screens/Battery";
 import { Cleaner } from "./screens/Cleaner";
+import { Memory } from "./screens/Memory";
 import { Drives } from "./screens/Drives";
 import { Space } from "./screens/Space";
 import { Backup } from "./screens/Backup";
@@ -18,6 +19,7 @@ const TABS: { id: Tab; label: string; color: string }[] = [
   { id: "overview", label: "Overview", color: "var(--lavender)" },
   { id: "battery", label: "Battery", color: "var(--mint)" },
   { id: "cleaner", label: "Cleaner", color: "var(--butter)" },
+  { id: "memory", label: "Memory", color: "var(--lime)" },
   { id: "drives", label: "Drives", color: "var(--sky)" },
   { id: "space", label: "Space", color: "var(--pink)" },
   { id: "backup", label: "Backup", color: "var(--peach)" },
@@ -40,7 +42,7 @@ export function App() {
     };
   }, []);
 
-  // Ctrl+1 to Ctrl+7 switch tabs.
+  // Ctrl+1 to Ctrl+8 switch tabs.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!e.ctrlKey || e.altKey || e.shiftKey) return;
@@ -90,6 +92,7 @@ export function App() {
         {tab === "overview" && <Overview go={setTab} />}
         {tab === "battery" && <Battery />}
         {tab === "cleaner" && <Cleaner />}
+        {tab === "memory" && <Memory />}
         {tab === "drives" && <Drives />}
         {tab === "backup" && <Backup />}
         {tab === "space" && <Space go={setTab} />}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { HelperInstall, Tab } from "../lib/types";
+import type { HelperInstall, MemoryReport, Tab } from "../lib/types";
 import { api } from "../lib/api";
 import { ago, size } from "../lib/format";
 import { readyBytes, useData } from "../state";
@@ -14,6 +14,13 @@ export function Overview({ go }: { go: (t: Tab) => void }) {
   const byGroup = cleaner.report?.groups.filter((g) => g.checked && g.bytes > 0) ?? [];
   const warnings = drives?.filter((d) => d.status === "warning" || d.status === "failing").length ?? 0;
   const sys = report?.volumes.find((v) => v.letter === "C") ?? report?.volumes[0];
+  const [memory, setMemory] = useState<MemoryReport | null>(null);
+  useEffect(() => {
+    api.memory().then(setMemory).catch(console.warn);
+  }, []);
+  const inUse = memory?.total ? Math.round((1 - memory.available / memory.total) * 100) : null;
+  const flagged = memory?.programs.filter((p) => p.flags.some((f) => f.level === "danger")).length ?? 0;
+  const topProgram = memory?.programs.find((p) => p.kind === "app");
   const [helper, setHelper] = useState<HelperInstall | null>(null);
   useEffect(() => {
     api.helperStatus().then(setHelper).catch(console.warn);
@@ -77,6 +84,29 @@ export function Overview({ go }: { go: (t: Tab) => void }) {
                 ? "Nothing waiting. Nice."
                 : "Open the cleaner to look around. Nothing is deleted without you."}
           </div>
+        </Card>
+
+        <Card bg="var(--lime)" padding="24px 26px" gap={10} flex="1" label="Memory">
+          <div className="card-head">
+            <Eyebrow>Memory</Eyebrow>
+            <GoLink small label="Open memory" color="var(--lime)" onClick={() => go("memory")} />
+          </div>
+          <div className="big mid">
+            {inUse != null ? `${inUse}%` : "--"}
+            <span className="tail">{memory ? `of ${size(memory.total)} in use` : "reading"}</span>
+          </div>
+          {flagged > 0 ? (
+            <span className="status warn">
+              <WarningMark />
+              {flagged} program{flagged === 1 ? "" : "s"} to check
+            </span>
+          ) : (
+            topProgram && (
+              <div className="m" style={{ fontSize: 11.5 }}>
+                {topProgram.title} uses the most, {size(topProgram.memory)}
+              </div>
+            )
+          )}
         </Card>
 
         <Card bg="var(--sky)" padding="24px 26px" gap={10} flex="1" label="Drives">

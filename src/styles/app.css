@@ -173,10 +173,13 @@ input:focus-visible {
   padding: 0 28px;
 }
 
-/* Seven tabs need the room: on narrow windows Settings is just the gear. */
-@media (max-width: 1120px) {
+/* Eight tabs need the room: on narrow windows Settings is just the gear. */
+@media (max-width: 1240px) {
   .tab {
     padding: 0 18px 0 24px;
+  }
+  .tab .metric {
+    display: none;
   }
   .tab.settings .tab-label {
     display: none;

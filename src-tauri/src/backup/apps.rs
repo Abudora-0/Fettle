@@ -25,6 +25,8 @@ pub struct App {
     pub installed: String,
     /// "All users" or "This user".
     pub scope: &'static str,
+    /// What the installer says it takes, often missing.
+    pub bytes: Option<u64>,
 }
 
 struct Key(HKEY);
@@ -111,12 +113,21 @@ pub fn installed() -> Vec<App> {
                 publisher: key.string(&sub, "Publisher").unwrap_or_default(),
                 installed: key.string(&sub, "InstallDate").unwrap_or_default(),
                 scope,
+                bytes: key.dword(&sub, "EstimatedSize").map(|kb| u64::from(kb) * 1024),
             });
         }
     }
     // 32 and 64 bit views can list the same program.
     apps.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()).then(a.cmp(b)));
     apps.dedup_by(|a, b| a.name == b.name && a.version == b.version);
+    apps
+}
+
+/// The programs taking the most room, by their installers' own count.
+pub fn biggest(count: usize) -> Vec<App> {
+    let mut apps: Vec<App> = installed().into_iter().filter(|a| a.bytes.is_some_and(|b| b > 0)).collect();
+    apps.sort_by_key(|a| std::cmp::Reverse(a.bytes));
+    apps.truncate(count);
     apps
 }
 
@@ -179,6 +190,7 @@ mod tests {
             publisher: "Acme".into(),
             installed: String::new(),
             scope: "This user",
+            bytes: None,
         }];
         assert_eq!(to_csv(&apps), "Name,Version,Publisher,Installed,Scope\r\n\"Tool, \"\"Pro\"\"\",1.0,Acme,,This user\r\n");
     }

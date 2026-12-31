@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import type { DriveStatus } from "../lib/types";
 import { ArrowUpRight, HealthyMark, NoDataMark, WarningMark } from "./icons";
 
@@ -175,6 +175,40 @@ export function DriveStatusMark({ status, text }: { status: DriveStatus; text?: 
       {status === "nodata" && <NoDataMark />}
       {text ?? STATUS_TEXT[status]}
     </span>
+  );
+}
+
+/** A button that asks once more before doing something that cannot be undone. */
+export function ConfirmButton({
+  children,
+  confirm,
+  onConfirm,
+  disabled,
+  className = "btn xs",
+  title,
+}: {
+  children: ReactNode;
+  confirm: string;
+  onConfirm: () => void;
+  disabled?: boolean;
+  className?: string;
+  title?: string;
+}) {
+  const [armed, setArmed] = useState(false);
+  return (
+    <button
+      type="button"
+      className={className}
+      disabled={disabled}
+      title={title}
+      onBlur={() => setArmed(false)}
+      onClick={() => {
+        if (armed) onConfirm();
+        setArmed(!armed);
+      }}
+    >
+      {armed ? confirm : children}
+    </button>
   );
 }
 

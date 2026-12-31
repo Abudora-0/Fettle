@@ -4,8 +4,8 @@ import { useData } from "../state";
 import { api, inTauri } from "../lib/api";
 import { ago, hoursAsAge, size, thousands } from "../lib/format";
 import type { DriveView } from "../data/model";
-import type { ReadTestOutcome, ReadTestProgress } from "../lib/types";
-import { Bar, DriveStatusMark, Eyebrow } from "../components/ui";
+import type { ReadTestOutcome, ReadTestProgress, Tool } from "../lib/types";
+import { Bar, ConfirmButton, DriveStatusMark, Eyebrow } from "../components/ui";
 import { Disk, Refresh, WarningMark } from "../components/icons";
 
 export function Drives() {
@@ -18,6 +18,8 @@ export function Drives() {
   const current = drives.find((d) => d.letter === picked) ?? firstWarn ?? drives[0];
   const noData = drives.find((d) => d.status === "nodata");
 
+  if (!current) return <div className="m" style={{ padding: 8 }}>No drives found.</div>;
+
   return (
     <>
       <div className="stack" style={{ flex: "1 1 360px", gap: 14 }}>
@@ -27,9 +29,15 @@ export function Drives() {
         {drives.map((d) => (
           <DriveCard key={d.letter} d={d} active={d === current} onPick={() => setPicked(d.letter)} />
         ))}
-        {noData && <ReadTest d={noData} />}
+        {noData && <ReadTest key={noData.letter} d={noData} />}
+        <div className="m" style={{ fontSize: 11.5, lineHeight: 1.5 }}>
+          USB sticks and external drives show up here when plugged in. Press Recheck to read their health.
+        </div>
       </div>
-      {current && <DriveDetail d={current} />}
+      <div className="stack" style={{ flex: "1.5 1 520px", gap: 14 }}>
+        <DriveDetail key={current.letter} d={current} />
+        <RepairCard key={`repair-${current.letter}`} d={current} />
+      </div>
     </>
   );
 }
@@ -100,7 +108,7 @@ function DriveDetail({ d }: { d: DriveView }) {
   const showReallocated = d.reallocated != null || !wearKnown;
   const showPending = d.pending != null || !wearKnown;
   return (
-    <div className="stack" style={{ flex: "1.5 1 520px", gap: 14 }}>
+    <div className="stack" style={{ gap: 14 }}>
       <div className="card-head" style={{ gap: 12 }}>
         <h2 className="b" style={{ fontSize: 30, fontWeight: 800, letterSpacing: "-.02em", margin: 0 }}>
           {d.letter} {d.model} <span style={{ fontWeight: 600 }}>{d.sizeLabel}</span>
@@ -232,6 +240,109 @@ function DriveDetail({ d }: { d: DriveView }) {
               : "Not checked yet. Press Recheck to read temperature, hours, wear and the full attribute table through the helper. Windows asks first unless the helper is installed in Settings."}
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+interface Repair {
+  tool: Tool;
+  title: string;
+  about: string;
+  button: string;
+  /** Said on the button before it starts, for the ones that change the disk or take hours. */
+  confirm?: string;
+}
+
+/** Windows' own repair tools for this drive. */
+function repairs(letter: string, system: boolean, ntfs: boolean): Repair[] {
+  const out: Repair[] = [];
+  if (ntfs) {
+    out.push({
+      tool: { name: "checkDrive", letter },
+      title: "Check for errors",
+      about: "Reads the file system and reports. Changes nothing, the drive stays usable.",
+      button: "Check",
+    });
+  }
+  out.push(
+    {
+      tool: { name: "fixDrive", letter },
+      title: "Fix errors",
+      about: system
+        ? "Repairs the file system at the next restart. Answer Y when the window asks."
+        : "Repairs a damaged file system. Close anything open from this drive first.",
+      button: "Fix",
+      confirm: "Start the fix?",
+    },
+    {
+      tool: { name: "surfaceScan", letter },
+      title: "Find bad sectors",
+      about: "Also reads the whole surface and moves what it can. Can take hours.",
+      button: "Scan",
+      confirm: "Takes long, start?",
+    },
+  );
+  if (system) {
+    out.push(
+      {
+        tool: { name: "systemFiles" },
+        title: "Repair Windows files",
+        about: "Replaces damaged or changed system files (sfc). About ten minutes.",
+        button: "Repair",
+      },
+      {
+        tool: { name: "repairImage" },
+        title: "Repair the Windows image",
+        about: "Use when the one above cannot fix something (DISM). Downloads from Windows Update.",
+        button: "Repair",
+      },
+    );
+  }
+  return out;
+}
+
+function RepairCard({ d }: { d: DriveView }) {
+  const [note, setNote] = useState<string | null>(null);
+  const run = (tool: Tool) => {
+    setNote(null);
+    api
+      .toolRun(tool)
+      .then(() => setNote("Started. Read the result in the window that opened."))
+      .catch((e) => setNote(String(e)));
+  };
+  const warn = d.status === "warning" || d.status === "failing";
+  const system = d.letter === "C:";
+  return (
+    <div className="smart" aria-label="Repair tools">
+      <div className="card-head" style={{ padding: "0 4px 4px" }}>
+        <Eyebrow>Repair tools</Eyebrow>
+        <span className="m" style={{ fontSize: 11 }}>Windows' own, they ask for permission</span>
+      </div>
+      {warn && (
+        <div className="proc-flag" style={{ padding: "0 4px" }}>
+          Copy what matters off this drive first. Repairs work a failing drive hard.
+        </div>
+      )}
+      {repairs(d.letter.slice(0, 1), system, d.fileSystem === "NTFS").map((r) => (
+        <div className="tool-row repair" key={r.title}>
+          <div>
+            <div className="tool-title">{r.title}</div>
+            <div className="tool-about">{r.about}</div>
+          </div>
+          {r.confirm ? (
+            <ConfirmButton confirm={r.confirm} onConfirm={() => run(r.tool)}>
+              {r.button}
+            </ConfirmButton>
+          ) : (
+            <button type="button" className="btn xs" onClick={() => run(r.tool)}>
+              {r.button}
+            </button>
+          )}
+        </div>
+      ))}
+      <div className="note" style={{ padding: "6px 4px 2px" }} role="status">
+        {note ?? "They repair the drive and Windows. A file that is damaged on the inside needs a backup copy."}
       </div>
     </div>
   );
