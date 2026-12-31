@@ -7,9 +7,9 @@
 <p align="center">Um pequeno aplicativo para Windows que cuida do seu notebook.</p>
 
 <p align="center">
-  <a href="https://fettle-sable.vercel.app">Site</a> |
-  <a href="https://fettle-sable.vercel.app/download">Baixar</a> |
-  <a href="https://fettle-sable.vercel.app/docs">Guia</a>
+  <a href="https://fettle-app.vercel.app">Site</a> |
+  <a href="https://fettle-app.vercel.app/download">Baixar</a> |
+  <a href="https://fettle-app.vercel.app/docs">Guia</a>
 </p>
 
 <p align="center">
@@ -37,6 +37,8 @@ Fettle fica na bandeja e cuida de bateria, limpeza, discos, espaço e backup.
 - A limpeza mostra antes o que vai sair, manda para a Lixeira e pode desfazer.
 - Saúde dos discos e dados SMART completos.
 - Mapa do espaço de um disco, e backup da lista de aplicativos, favoritos e pastas.
+- Memória: qual programa está usando, se faz parte do Windows, e sinais de mineradores escondidos.
+- Limpeza de arquivos temporários, caches e instaladores antigos, e as ferramentas de reparo do Windows.
 
 ## Como funciona
 
@@ -50,7 +52,7 @@ Fettle fica na bandeja e cuida de bateria, limpeza, discos, espaço e backup.
 
 ## Instalação
 
-[Baixe o instalador e abra](https://fettle-sable.vercel.app/download). O arquivo não é assinado, então o Windows SmartScreen pode avisar na primeira vez. Escolha **Mais informações** e depois **Executar assim mesmo**.
+[Baixe o instalador e abra](https://fettle-app.vercel.app/download). O arquivo não é assinado, então o Windows SmartScreen pode avisar na primeira vez. Escolha **Mais informações** e depois **Executar assim mesmo**.
 
 ## Mais
 

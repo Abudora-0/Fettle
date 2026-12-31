@@ -7,9 +7,9 @@
 <p align="center">Una pequeña aplicación de Windows que cuida tu portátil.</p>
 
 <p align="center">
-  <a href="https://fettle-sable.vercel.app">Sitio web</a> |
-  <a href="https://fettle-sable.vercel.app/download">Descargar</a> |
-  <a href="https://fettle-sable.vercel.app/docs">Guía</a>
+  <a href="https://fettle-app.vercel.app">Sitio web</a> |
+  <a href="https://fettle-app.vercel.app/download">Descargar</a> |
+  <a href="https://fettle-app.vercel.app/docs">Guía</a>
 </p>
 
 <p align="center">
@@ -37,6 +37,8 @@ Fettle vive en la bandeja del sistema y se ocupa de la batería, la limpieza, lo
 - La limpieza enseña primero qué va a quitar, lo envía a la papelera y se puede deshacer.
 - Salud de los discos y datos SMART completos.
 - Mapa del espacio de un disco, y copia de la lista de aplicaciones, marcadores y carpetas.
+- Memoria: qué programa la gasta, si es parte de Windows, y señales de mineros ocultos.
+- Limpieza de temporales, cachés e instaladores viejos, y las herramientas de reparación de Windows.
 
 ## Cómo funciona
 
@@ -50,7 +52,7 @@ Fettle vive en la bandeja del sistema y se ocupa de la batería, la limpieza, lo
 
 ## Instalación
 
-[Descarga el instalador y ábrelo](https://fettle-sable.vercel.app/download). El archivo no está firmado, así que Windows SmartScreen puede avisarte la primera vez. Elige **Más información** y luego **Ejecutar de todas formas**.
+[Descarga el instalador y ábrelo](https://fettle-app.vercel.app/download). El archivo no está firmado, así que Windows SmartScreen puede avisarte la primera vez. Elige **Más información** y luego **Ejecutar de todas formas**.
 
 ## Más
 

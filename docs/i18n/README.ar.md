@@ -9,9 +9,9 @@
 <p align="center">تطبيق Windows صغير يعتني بحاسوبك المحمول.</p>
 
 <p align="center">
-  <a href="https://fettle-sable.vercel.app">الموقع</a> |
-  <a href="https://fettle-sable.vercel.app/download">تنزيل</a> |
-  <a href="https://fettle-sable.vercel.app/docs">الدليل</a>
+  <a href="https://fettle-app.vercel.app">الموقع</a> |
+  <a href="https://fettle-app.vercel.app/download">تنزيل</a> |
+  <a href="https://fettle-app.vercel.app/docs">الدليل</a>
 </p>
 
 <p align="center">
@@ -39,6 +39,8 @@
 - يعرض التنظيف أولًا ما سيُحذف، ويرسله إلى سلة المحذوفات، ويمكن التراجع عنه.
 - صحة الأقراص وبيانات SMART كاملة.
 - خريطة لمساحة القرص، ونسخ احتياطي لقائمة التطبيقات والمفضلة والمجلدات.
+- الذاكرة: أي برنامج يستهلكها، وهل هو من Windows، وعلامات برامج التعدين المخفية.
+- تنظيف الملفات المؤقتة وذاكرة التخزين المؤقت والمثبتات القديمة، وأدوات Windows لإصلاح الأقراص.
 
 ## كيف يعمل
 
@@ -52,7 +54,7 @@
 
 ## التثبيت
 
-‏[نزّل ملف التثبيت وشغّله](https://fettle-sable.vercel.app/download). الملف غير موقّع رقميًا، لذلك قد يحذّرك Windows SmartScreen في المرة الأولى. اختر **مزيد من المعلومات** ثم **التشغيل على أي حال**.
+‏[نزّل ملف التثبيت وشغّله](https://fettle-app.vercel.app/download). الملف غير موقّع رقميًا، لذلك قد يحذّرك Windows SmartScreen في المرة الأولى. اختر **مزيد من المعلومات** ثم **التشغيل على أي حال**.
 
 ## المزيد
 

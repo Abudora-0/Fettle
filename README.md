@@ -6,9 +6,9 @@
 
 <p align="center">
   A small Windows tray app that keeps your laptop in fine fettle.<br>
-  <a href="https://fettle-sable.vercel.app">Website</a> ·
-  <a href="https://fettle-sable.vercel.app/download">Download</a> ·
-  <a href="https://fettle-sable.vercel.app/docs">Docs</a> ·
+  <a href="https://fettle-app.vercel.app">Website</a> ·
+  <a href="https://fettle-app.vercel.app/download">Download</a> ·
+  <a href="https://fettle-app.vercel.app/docs">Docs</a> ·
   <a href="#develop">Build it yourself</a>
 </p>
 
@@ -25,11 +25,12 @@
 
 ## What's inside
 
-Fettle sits in the tray and does five jobs, one tab each.
+Fettle sits in the tray and does six jobs, one tab each.
 
 - Battery: health, wear per month, charge alerts at the levels you pick, and when charging starts and stops on laptops whose firmware can do that. Dell is the one tested so far.
-- Cleaner: old `node_modules`, Ren'Py saves, old screenshots and folder rules of your own. It shows a dry run first, sends things to the Recycle Bin by default and has an Undo.
-- Drives: health from Windows and full SMART through the helper, a read test, and a background check every 30 minutes that also warns when a drive is almost full.
+- Cleaner: temporary files, browser and app caches, crash reports, developer leftovers, old installers, old `node_modules`, Ren'Py saves, screenshots and folder rules of your own, per drive. It shows a dry run first and ticks only what is safe. Your own files go to the Recycle Bin by default with an Undo, rebuilt caches are deleted for good.
+- Memory: what is using memory and processor, which of it is Windows, a way to end it, warning signs of hidden miners, and the programs that start with Windows.
+- Drives: health from Windows and full SMART through the helper (external drives too where the USB case allows), a read test, Windows' repair tools, and a background check every 30 minutes that also warns when a drive is almost full.
 - Space: a ranked list and a map of a whole drive you can click into, what the well known Windows folders are for, what grew since the scan before, and the biggest files.
 - Backup: installed apps with a winget reinstall file, browser bookmarks and extensions, Wi-Fi names, and one way copies of your folders, weekly if you like. Passwords stay in the browser, so Fettle opens each browser's export page instead of reading them.
 
@@ -37,6 +38,8 @@ The window is created when you open it and destroyed when you close it, so the p
 
 <p align="center">
   <img src="assets/screenshots/overview.png" width="49%" alt="The Overview tab with battery health at 87 percent and cards for the cleaner, drives and space">
+  <img src="assets/screenshots/memory.png" width="49%" alt="The Memory tab listing programs by memory use, with one flagged as a fake Windows program">
+  <img src="assets/screenshots/cleaner.png" width="49%" alt="The Cleaner tab with safe to clean groups and the space they would free">
   <img src="assets/screenshots/space.png" width="49%" alt="The Space tab with a ranked list of folders on drive C next to a map of the same folders">
 </p>
 <p align="center"><sub>Screenshots are from the browser preview, which runs on sample data.</sub></p>
@@ -49,7 +52,7 @@ The window is created when you open it and destroyed when you close it, so the p
   <img src="https://img.shields.io/badge/Tauri-2-2A2450?labelColor=F5E39B&logo=tauri&logoColor=2A2450" alt="Tauri 2">
   <img src="https://img.shields.io/badge/Rust-stable-2A2450?labelColor=F6D2B8&logo=rust&logoColor=2A2450" alt="Rust">
   <img src="https://img.shields.io/badge/React-TypeScript-2A2450?labelColor=F2C6D3&logo=react&logoColor=2A2450" alt="React and TypeScript">
-  <a href="https://fettle-sable.vercel.app"><img src="https://img.shields.io/badge/website-fettle--sable.vercel.app-2A2450?labelColor=CFC6F5" alt="Website"></a>
+  <a href="https://fettle-app.vercel.app"><img src="https://img.shields.io/badge/website-fettle--sable.vercel.app-2A2450?labelColor=CFC6F5" alt="Website"></a>
 </p>
 
 ## How it works
@@ -68,7 +71,7 @@ Fettle is three pieces: a tray process that stays, a window that comes and goes,
 
 ## Install
 
-Download the [installer](https://fettle-sable.vercel.app/download) or the [portable zip](https://fettle-sable.vercel.app/download/portable). Fettle runs on Windows 10 and 11, x64.
+Download the [installer](https://fettle-app.vercel.app/download) or the [portable zip](https://fettle-app.vercel.app/download/portable). Fettle runs on Windows 10 and 11, x64.
 
 - `fettle_<version>_x64-setup.exe` installs for the current user and needs no admin. It adds a Start menu entry and an uninstaller.
 - `fettle_<version>_portable.zip` runs from any folder. Keep `fettle-helper.exe` next to `fettle.exe`.
@@ -79,7 +82,7 @@ Settings live in `%APPDATA%\fettle`. Caches such as space scans and cleanup logs
 
 ### The helper
 
-A few jobs need admin rights: the charge limit and raw SMART reads. `fettle-helper.exe` does only those, over a pipe that only your account can open, and it quits after a minute. If you never install it, Windows asks each time it starts.
+A few jobs need admin rights: the charge limit, raw SMART reads and the malware signs check. `fettle-helper.exe` does only those, over a pipe that only your account can open, and it quits after a minute. If you never install it, Windows asks each time it starts.
 
 Settings, Install helper asks once more, then copies the helper to `Program Files\fettle` and adds a start task for your account, so drives are also checked in the background. Remove helper undoes both. Remove it before uninstalling Fettle, because the uninstaller runs without admin rights and cannot.
 
@@ -87,7 +90,7 @@ Settings, Install helper asks once more, then copies the helper to `Program File
 
 - Tauri 2 with a Rust core and a WebView2 UI.
 - React, Vite and TypeScript with plain CSS and design tokens. No UI framework and no chart library.
-- `crates/fettle-helper` is the elevated helper for the charge limit, raw SMART reads and the read test.
+- `crates/fettle-helper` is the elevated helper for the charge limit, raw SMART reads, the read test and the malware signs check.
 - `crates/fettle-proto` is the JSON lines protocol between the two.
 - `site/` is the landing page, plain HTML, CSS and a little JavaScript, deployed on Vercel.
 

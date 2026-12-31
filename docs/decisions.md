@@ -115,3 +115,13 @@ Small calls made while building, so they are not asked twice.
 - **The BIOS sets the range.** Dell accepts 50% or more for both levels with at least 5% between them, so starting at 45% is not possible. The slider stops at what the firmware reports and the card says so.
 - **Almost full** means less than a tenth of the drive or 10 GB, whichever is smaller. One notification until the drive has clearly more room again. Removable drives do not count.
 - **Settings load before anything is drawn.** The first frame used to hold sample defaults, and a very early change could have saved them over the real settings.
+
+## 2026-12-31, memory tab, smarter cleaner, repair tools
+
+- **Caches are deleted for good, your files go to the Recycle Bin.** A cache in the bin frees no space and rebuilds anyway. Only things that are safe to lose are ticked.
+- **Downloads and developer caches are never ticked.** Fettle cannot know whether an old installer is still wanted.
+- **Warning signs, not an antivirus.** Flags come from the name, the signature and where the file sits. Fettle shows the file and removes nothing. Store apps are signed as a package, so files under `WindowsApps` are not judged.
+- **The admin check only reads.** Defender exclusions, scheduled tasks and process files go through the helper.
+- **Free up memory is described honestly.** Windows pages the memory back in as programs need it.
+- **Repairs are Windows' own tools** (`chkdsk`, `sfc`, `DISM`) in a visible window, so the result is theirs and can be read.
+- **Startup entries for all users are read only.** Changing them needs admin, Windows Settings already does it.

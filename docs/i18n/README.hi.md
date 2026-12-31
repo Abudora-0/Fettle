@@ -7,9 +7,9 @@
 <p align="center">एक छोटा Windows ऐप जो आपके लैपटॉप का ख़याल रखता है।</p>
 
 <p align="center">
-  <a href="https://fettle-sable.vercel.app">वेबसाइट</a> |
-  <a href="https://fettle-sable.vercel.app/download">डाउनलोड</a> |
-  <a href="https://fettle-sable.vercel.app/docs">गाइड</a>
+  <a href="https://fettle-app.vercel.app">वेबसाइट</a> |
+  <a href="https://fettle-app.vercel.app/download">डाउनलोड</a> |
+  <a href="https://fettle-app.vercel.app/docs">गाइड</a>
 </p>
 
 <p align="center">
@@ -37,6 +37,8 @@ Fettle ट्रे में रहता है और बैटरी, सफ
 - सफ़ाई पहले दिखाती है कि क्या हटेगा, फ़ाइलें Recycle Bin में भेजती है और वापस भी ला सकती है।
 - ड्राइव की सेहत और पूरी SMART जानकारी।
 - पूरी ड्राइव की जगह का नक्शा, और ऐप सूची, बुकमार्क और फ़ोल्डरों का बैकअप।
+- मेमोरी: कौन सा प्रोग्राम कितनी RAM ले रहा है, वह Windows का हिस्सा है या नहीं, और छिपे हुए माइनर के निशान।
+- बेकार फ़ाइलें (temp, कैश, पुराने इंस्टॉलर) और Windows के ड्राइव रिपेयर टूल।
 
 ## यह कैसे काम करता है
 
@@ -50,7 +52,7 @@ Fettle ट्रे में रहता है और बैटरी, सफ
 
 ## इंस्टॉल करना
 
-[इंस्टॉलर डाउनलोड करें और चलाएँ](https://fettle-sable.vercel.app/download)। फ़ाइल पर डिजिटल हस्ताक्षर नहीं हैं, इसलिए पहली बार Windows SmartScreen चेतावनी दे सकता है। **More info** और फिर **Run anyway** चुनें।
+[इंस्टॉलर डाउनलोड करें और चलाएँ](https://fettle-app.vercel.app/download)। फ़ाइल पर डिजिटल हस्ताक्षर नहीं हैं, इसलिए पहली बार Windows SmartScreen चेतावनी दे सकता है। **More info** और फिर **Run anyway** चुनें।
 
 ## और जानकारी
 

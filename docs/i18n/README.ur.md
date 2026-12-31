@@ -9,9 +9,9 @@
 <p align="center">ایک چھوٹی Windows ایپ جو آپ کے لیپ ٹاپ کا خیال رکھتی ہے۔</p>
 
 <p align="center">
-  <a href="https://fettle-sable.vercel.app">ویب سائٹ</a> |
-  <a href="https://fettle-sable.vercel.app/download">ڈاؤن لوڈ</a> |
-  <a href="https://fettle-sable.vercel.app/docs">رہنما</a>
+  <a href="https://fettle-app.vercel.app">ویب سائٹ</a> |
+  <a href="https://fettle-app.vercel.app/download">ڈاؤن لوڈ</a> |
+  <a href="https://fettle-app.vercel.app/docs">رہنما</a>
 </p>
 
 <p align="center">
@@ -39,6 +39,8 @@
 - صفائی پہلے دکھاتی ہے کہ کیا ہٹے گا، فائلیں Recycle Bin میں بھیجتی ہے اور واپس بھی لا سکتی ہے۔
 - ڈرائیو کی صحت اور مکمل SMART معلومات۔
 - پوری ڈرائیو کی جگہ کا نقشہ، اور ایپس کی فہرست، بک مارکس اور فولڈروں کا بیک اپ۔
+- میموری: کون سا پروگرام کتنی RAM لے رہا ہے، وہ Windows کا حصہ ہے یا نہیں، اور چھپے ہوئے مائنر کی علامتیں۔
+- غیر ضروری فائلیں (temp، کیش، پرانے انسٹالر) اور Windows کے ڈرائیو مرمت والے اوزار۔
 
 ## یہ کیسے کام کرتی ہے
 
@@ -52,7 +54,7 @@
 
 ## انسٹال کرنا
 
-‏[انسٹالر ڈاؤن لوڈ کریں اور چلائیں](https://fettle-sable.vercel.app/download)۔ فائل پر ڈیجیٹل دستخط نہیں ہیں، اس لیے پہلی بار Windows SmartScreen خبردار کر سکتا ہے۔ **More info** اور پھر **Run anyway** چنیں۔
+‏[انسٹالر ڈاؤن لوڈ کریں اور چلائیں](https://fettle-app.vercel.app/download)۔ فائل پر ڈیجیٹل دستخط نہیں ہیں، اس لیے پہلی بار Windows SmartScreen خبردار کر سکتا ہے۔ **More info** اور پھر **Run anyway** چنیں۔
 
 ## مزید
 

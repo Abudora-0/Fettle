@@ -7,9 +7,9 @@
 <p align="center">Une petite application Windows qui prend soin de votre portable.</p>
 
 <p align="center">
-  <a href="https://fettle-sable.vercel.app">Site web</a> |
-  <a href="https://fettle-sable.vercel.app/download">Télécharger</a> |
-  <a href="https://fettle-sable.vercel.app/docs">Guide</a>
+  <a href="https://fettle-app.vercel.app">Site web</a> |
+  <a href="https://fettle-app.vercel.app/download">Télécharger</a> |
+  <a href="https://fettle-app.vercel.app/docs">Guide</a>
 </p>
 
 <p align="center">
@@ -37,6 +37,8 @@ Fettle reste dans la zone de notification et s'occupe de la batterie, du nettoya
 - Le nettoyage montre d'abord ce qu'il va retirer, l'envoie à la Corbeille et peut annuler.
 - État des disques et données SMART complètes.
 - Carte de l'espace d'un disque, et sauvegarde de la liste des applications, des favoris et de dossiers.
+- Mémoire : quel programme la consomme, s'il fait partie de Windows, et les signes de mineurs cachés.
+- Nettoyage des fichiers temporaires, caches et anciens installateurs, et outils de réparation de Windows.
 
 ## Comment ça marche
 
@@ -50,7 +52,7 @@ Fettle reste dans la zone de notification et s'occupe de la batterie, du nettoya
 
 ## Installation
 
-[Téléchargez l'installateur et ouvrez-le](https://fettle-sable.vercel.app/download). Le fichier n'est pas signé, donc Windows SmartScreen peut vous avertir la première fois. Choisissez **Informations complémentaires**, puis **Exécuter quand même**.
+[Téléchargez l'installateur et ouvrez-le](https://fettle-app.vercel.app/download). Le fichier n'est pas signé, donc Windows SmartScreen peut vous avertir la première fois. Choisissez **Informations complémentaires**, puis **Exécuter quand même**.
 
 ## En savoir plus
 

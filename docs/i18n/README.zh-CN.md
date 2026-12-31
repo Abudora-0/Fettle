@@ -7,9 +7,9 @@
 <p align="center">照顾你笔记本电脑的 Windows 小工具。</p>
 
 <p align="center">
-  <a href="https://fettle-sable.vercel.app">网站</a> |
-  <a href="https://fettle-sable.vercel.app/download">下载</a> |
-  <a href="https://fettle-sable.vercel.app/docs">使用指南</a>
+  <a href="https://fettle-app.vercel.app">网站</a> |
+  <a href="https://fettle-app.vercel.app/download">下载</a> |
+  <a href="https://fettle-app.vercel.app/docs">使用指南</a>
 </p>
 
 <p align="center">
@@ -37,6 +37,8 @@ Fettle 常驻托盘，负责电池、清理、硬盘、空间和备份。
 - 清理前先列出要删除的内容，文件进入回收站，并且可以撤销。
 - 硬盘健康和完整的 SMART 数据。
 - 整个硬盘的空间地图，以及应用列表、书签和文件夹的备份。
+- 内存：哪个程序占用了多少内存、是否属于 Windows，以及隐藏挖矿程序的迹象。
+- 清理临时文件、缓存和旧安装包，并提供 Windows 自带的磁盘修复工具。
 
 ## 工作原理
 
@@ -50,7 +52,7 @@ Fettle 常驻托盘，负责电池、清理、硬盘、空间和备份。
 
 ## 安装
 
-[下载安装程序并运行](https://fettle-sable.vercel.app/download)。安装程序没有代码签名，首次运行时 Windows SmartScreen 可能会提示。请选择**更多信息**，再选择**仍要运行**。
+[下载安装程序并运行](https://fettle-app.vercel.app/download)。安装程序没有代码签名，首次运行时 Windows SmartScreen 可能会提示。请选择**更多信息**，再选择**仍要运行**。
 
 ## 更多
 
